@@ -18,10 +18,14 @@ validated here.
 ```text
 Source SQL Server (read only)
   -> connector + user-reviewed plant mapping
-  -> versioned, validated AO-MBR dataset
-  -> independent ML training and evaluation
-  -> backend services and job execution
-  -> bilingual workbench
+  -> versioned extracted dataset
+  -> cleaning microservice + user-reviewed rules
+  -> cleaned dataset + explicit database save
+  -> ML training microservice + user-configured splits/models
+  -> comparison, suggestions and manual selection
+  -> selected-model predictions + explicit dataset save
+
+Bilingual UI controls each task through backend orchestration.
 ```
 
 The user configures a connection and reviews mappings once. The backend handles
@@ -37,9 +41,13 @@ local deployment. See [ROADMAP.md](ROADMAP.md) for completion gates.
 ## MVP direction
 
 - SQL Server connection profiles, schema discovery, plant profiles and mappings.
-- Historical extraction, unit normalization, quality reports, and data exploration.
+- Date-range extraction, unit normalization, quality reports, and data exploration.
+- User-configured cleaning with supplied statistical rules and preprocessing;
+  reviewed cleaned datasets can be saved into designated database tables.
 - Reproducible training, chronological evaluation, and a persistence baseline.
-- Separate model recommendation, manual selection, and prediction execution.
+- User-configured chronological splitting and model selection for training.
+- Separate model recommendation, manual selection, prediction execution, and
+  saving the selected model's prediction dataset.
 - Saved execution history, dataset lineage, models, metrics, and diagnostic plots.
 - English (`en`) and Traditional Chinese (`zh-TW`) UI with a static process diagram.
 - Separate source database, application metadata, and local artifacts.

@@ -14,7 +14,8 @@ instructions take precedence over this file.
 
 ## Engineering boundaries
 
-- Use modular backend services; separate domain, integration, ML, API and UI.
+- Use backend orchestration with explicit cleaning and ML training microservices.
+  Keep shared domain/data contracts separate from integration, computation and UI.
 - Keep ML independent of SQL drivers, plant table names, HTTP and frontend code.
 - Resolve source-specific names through versioned profiles. Preserve plant,
   section, process unit, parameter, measurement basis, and unit identity.
@@ -27,8 +28,11 @@ instructions take precedence over this file.
 
 ## Data rules
 
-- Treat original plant databases as read only. Do not introduce source writeback,
-  schema changes, or equipment control into extraction tasks.
+- Treat original plant measurement tables as read only. Save user-reviewed cleaned
+  and selected-model prediction datasets only to designated output tables through
+  backend persistence; never overwrite raw measurements or control equipment.
+- Implement cleaning rules when supplied by the user; version rules and preserve
+  masks and lineage. Fit learned statistical transformations on training data only.
 - Keep source access separate from application metadata and artifact storage.
 - Do not silently infer units, timezone, process meaning, joins or missing required
   features from names. Record evidence and unresolved facts.
