@@ -38,7 +38,7 @@ Different database engines need adapters; different schemas need mappings.
 M1 establishes a minimal development shell. M2 delivers the first functional
 slice: a reproducible dataset from the local database. M3 validates one forecasting
 workflow before expanding models and targets. M4–M7 add APIs, UI, integration, and
-local deployment. See [ROADMAP.md](ROADMAP.md) for completion gates.
+local deployment. Track phase-specific tasks and acceptance checks in GitHub issues.
 
 ## MVP direction
 
@@ -62,16 +62,14 @@ a single trusted local user with loopback access.
 
 | File | Purpose |
 | --- | --- |
-| [ROADMAP.md](ROADMAP.md) | M0–M7 deliverables, dependencies, completion evidence |
 | [AGENTS.md](AGENTS.md) | Development instructions and reading order |
-| [Requirements](docs/REQUIREMENTS.md) | MVP behavior and acceptance criteria |
+| [Requirements](docs/REQUIREMENTS.md) | Brief MVP scope and main workflow |
 | [Domain](docs/DOMAIN.md) | Process concepts, parameter identity, candidate targets |
 | [Architecture](docs/ARCHITECTURE.md) | Component and storage boundaries |
 | [Technology stack](docs/TECH_STACK.md) | Preferred stack, environment conventions and validation gates |
 | [Data integration](docs/DATA_INTEGRATION.md) | Connections, discovery, mapping, extraction |
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |
-| [Decisions](docs/DECISIONS.md) | Confirmed direction, proposals, unresolved questions |
 
 Detailed API, UI, testing, and deployment specifications will be added when their
 phases begin. Endpoint examples and technology proposals are not implemented contracts.
