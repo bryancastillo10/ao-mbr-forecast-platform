@@ -65,7 +65,7 @@ a single trusted local user with loopback access.
 | [Requirements](docs/REQUIREMENTS.md) | MVP behavior and acceptance criteria |
 | [Domain](docs/DOMAIN.md) | Process concepts, parameter identity, candidate targets |
 | [Architecture](docs/ARCHITECTURE.md) | Component and storage boundaries |
-| [Technology stack](docs/TECH_STACK.md) | Proposed tools and selection gates |
+| [Technology stack](docs/TECH_STACK.md) | Preferred stack, environment conventions and validation gates |
 | [Data integration](docs/DATA_INTEGRATION.md) | Connections, discovery, mapping, extraction |
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |

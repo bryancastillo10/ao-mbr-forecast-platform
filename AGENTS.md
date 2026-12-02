@@ -14,6 +14,11 @@ instructions take precedence over this file.
 
 ## Engineering boundaries
 
+- Follow [docs/TECH_STACK.md](docs/TECH_STACK.md): Python services use pyenv and
+  Poetry; frontend uses React/Vite/TypeScript, shadcn/ui, Zustand, Recharts, Lucide
+  and i18next/react-i18next.
+  Pin validated dependencies and commit lockfiles; do not replace the selected
+  toolchain without a task-specific reason and documented decision.
 - Use backend orchestration with explicit cleaning and ML training microservices.
   Keep shared domain/data contracts separate from integration, computation and UI.
 - Keep ML independent of SQL drivers, plant table names, HTTP and frontend code.
