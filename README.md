@@ -30,7 +30,9 @@ Bilingual UI controls each task through backend orchestration.
 
 The user configures a connection and reviews mappings once. The backend handles
 subsequent connections, discovery, validation, and user-triggered extraction.
-Plant-specific names belong in profiles; ML consumes canonical parameters.
+Plant-specific bindings belong in profiles. The first dataset interface preserves
+existing workbook aliases and wide datetime tables from the prior pipeline;
+AO-MBR concept mappings are carried in metadata.
 Different database engines need adapters; different schemas need mappings.
 
 M1 establishes a minimal development shell. M2 delivers the first functional
@@ -77,8 +79,9 @@ phases begin. Endpoint examples and technology proposals are not implemented con
 ## Existing pipeline as reference
 
 The sibling `ao-mbr-data-pipeline` repository contains prior extraction, cleaning,
-workbook aliases, training, and forecasting workflows. It is reference material,
-not a runtime dependency, and is not modified by this planning work. Review its
+workbook aliases, training, and forecasting workflows. Its tested data formats are
+the first compatibility baseline, not a runtime dependency. It is not modified by
+this planning work. Review its
 filling rules, A1/A2 combinations, fault thresholds, and training assumptions before
 reuse. Existing results do not validate the new platform.
 

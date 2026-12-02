@@ -29,7 +29,10 @@ instructions take precedence over this file.
   Use the associated GitHub issue number, a lowercase phase such as `m0`–`m7`,
   and a lowercase, hyphen-separated task phrase. Example: `1-m0-project-overview`.
   Avoid permanent milestone branches.
-- The sibling pipeline is reference material. Do not modify it unless in task scope.
+- Use the sibling pipeline's data formats as the first compatibility baseline:
+  wide datetime/alias tables, inclusive local ranges and quality masks. Preserve
+  these interfaces before generalizing; see DATA_INTEGRATION and DATA_CONTRACT.
+  Do not modify the sibling repository unless in task scope.
 
 ## Data rules
 

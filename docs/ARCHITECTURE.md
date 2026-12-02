@@ -77,6 +77,16 @@ independently deployed microservice. Likewise, connection and mapping can initia
 be backend modules. Cleaning and ML have explicit microservice contracts and may
 each execute jobs in their own worker processes.
 
+## First data interface
+
+Start with the example SQL Server schema and formats exercised by the prior
+pipeline: combined raw date/time fields, inclusive local ranges, wide datetime
+sensor tables, workbook aliases and separate masks. Preserve those interfaces
+through service boundaries; use accompanying metadata for domain identity and
+lineage. Long-form storage and UTC measurement conversion are not prerequisites.
+See [DATA_INTEGRATION.md](DATA_INTEGRATION.md) and
+[DATA_CONTRACT.md](DATA_CONTRACT.md). Generalize after first-case parity is verified.
+
 ## Cleaning boundary and pending rules
 
 The user will supply statistical cleaning rules and previously tried preprocessing.
