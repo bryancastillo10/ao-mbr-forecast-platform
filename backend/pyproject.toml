@@ -1,0 +1,35 @@
+[project]
+name = "ao-mbr-backend"
+version = "0.1.0"
+description = "Local API and orchestration for the AO-MBR workbench"
+requires-python = ">=3.15,<3.16"
+dependencies = ["fastapi (==0.165.0)", "pydantic (==2.14.4)", "pydantic-settings (==2.16.3)", "uvicorn (==0.55.0)"]
+
+[tool.poetry]
+packages = [{ include = "src" }]
+requires-poetry = ">=2.5.2,<2.6"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "9.2.0"
+ruff = "0.17.6"
+mypy = "2.4.1"
+httpx2 = "2.17.0"
+
+[build-system]
+requires = ["poetry-core==2.5.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+target-version = "py315"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.15"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
