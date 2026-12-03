@@ -6,7 +6,11 @@ The user has selected the preferred languages, development tools and libraries
 below. The frontend dependencies are installed and pinned in
 `frontend/package.json` and `frontend/bun.lock`; its build and lint checks were
 validated in WSL with Node 24.0.0 and Bun 1.4.5. See
-[frontend setup](../frontend/README.md). Other stack entries remain project
+[frontend setup](../frontend/README.md). The backend is initialized on WSL Ubuntu
+22.04 with pyenv-managed Python 3.15.2,
+Poetry 2.5.2, FastAPI and Pydantic. Dependencies are pinned in
+`backend/pyproject.toml` and `backend/poetry.lock`; see
+[backend setup](../backend/README.md). Other stack entries remain project
 choices requiring environment and dependency validation.
 Remaining proposals and compatibility questions are listed separately.
 
@@ -51,8 +55,9 @@ Its Python version, CPU/GPU runtime and serialization requirements remain open.
 - Declare runtime and development/test dependencies explicitly. Keep cleaning
   and ML dependencies with their owning services; backend orchestration should
   not require a deep-learning runtime merely to start.
-- Select the exact Poetry project/lockfile boundaries in M1 to match the backend,
-  cleaning and ML service layout. Keep shared contracts versioned and compatible.
+- The backend owns `backend/pyproject.toml`, `backend/poetry.lock` and an
+  in-project virtual environment. Cleaning and ML will own separate Poetry
+  projects when implemented. Keep shared contracts versioned and compatible.
 - Record interpreter, dependency and model-framework versions in run manifests.
 - Do not install drivers, packages or environments as part of this M0 document edit.
 
@@ -119,10 +124,10 @@ separate output-table write permissions before enabling dataset saves.
 ## M1 validation checklist
 
 - [ ] Confirm target runtime OS, pyenv approach and SQL authentication.
-- [ ] Pin Python with pyenv and configure Poetry to use that interpreter.
+- [x] Pin backend Python 3.15.2 with pyenv and configure Poetry to use it.
 - [ ] Create pyproject/Poetry lockfiles for the agreed service boundaries.
 - [ ] Pin Node, frontend package manager and frontend dependency lockfile.
-- [ ] Initialize FastAPI and typed validation; verify health requests.
+- [x] Initialize FastAPI and typed validation; verify health requests.
 - [ ] Initialize React/Vite/TypeScript with shadcn/ui, Zustand, Recharts and Lucide.
 - [ ] Verify pyodbc/native ODBC compatibility on the target host.
 - [ ] Initialize i18next/react-i18next with en and zh-TW translation catalogs.
@@ -132,5 +137,5 @@ separate output-table write permissions before enabling dataset saves.
 
 Pin compatible pandas, NumPy, Matplotlib, scikit-learn and XGBoost versions with
 the owning services. Select and validate LSTM framework/runtime dependencies
-before sequence-model implementation. Record adopted details and evidence in
-[DECISIONS.md](DECISIONS.md).
+before sequence-model implementation. Record adopted details and evidence in the
+owning service README. A central decision log has not yet been created.
