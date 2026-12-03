@@ -3,8 +3,11 @@
 ## Status
 
 The user has selected the preferred languages, development tools and libraries
-below. These are project choices, not installed dependencies or validated package
-versions. Pin compatible versions and verify the target environment during M1.
+below. The frontend dependencies are installed and pinned in
+`frontend/package.json` and `frontend/bun.lock`; its build and lint checks were
+validated in WSL with Node 24.0.0 and Bun 1.4.5. See
+[frontend setup](../frontend/README.md). Other stack entries remain project
+choices requiring environment and dependency validation.
 Remaining proposals and compatibility questions are listed separately.
 
 ## Preferred stack
@@ -100,7 +103,7 @@ application boundary.
 | Service execution | Local cleaning and ML microservices with job runners | Select transport, progress reporting, cancellation and restart reconciliation |
 | Dataset database writes | Backend persistence adapter | Confirm destinations, keys, transactions and retry behavior |
 | Verification | Python tests/lint, TypeScript checks and focused browser E2E | Select tools and verified commands during implementation |
-| Frontend dependency management | One package manager with a committed lockfile | Select in M1; Poetry manages Python dependencies only |
+| Frontend dependency management | Bun 1.4.5 with committed bun.lock | Selected and validated for frontend; Poetry manages Python dependencies only |
 
 ## Host and deployment
 
