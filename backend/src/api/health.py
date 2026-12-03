@@ -12,6 +12,7 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
 
 
+# Server狀態檢查
 @router.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> HealthResponse:
     return HealthResponse()

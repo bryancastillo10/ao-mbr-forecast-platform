@@ -7,7 +7,8 @@ from src.api.health import router as health_router
 from src.core.config import Settings
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+## 起點
+def init_app(settings: Settings | None = None) -> FastAPI:
     settings = settings if settings is not None else Settings()
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.add_middleware(

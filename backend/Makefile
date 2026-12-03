@@ -23,10 +23,10 @@ install:
 	$(POETRY) sync
 
 dev:
-	$(POETRY) run uvicorn src.main:create_app --factory --host 127.0.0.1 --port $(PORT) --reload
+	$(POETRY) run uvicorn src.main:init_app --factory --host 127.0.0.1 --port $(PORT) --reload
 
 start:
-	$(POETRY) run uvicorn src.main:create_app --factory --host 127.0.0.1 --port $(PORT)
+	$(POETRY) run uvicorn src.main:init_app --factory --host 127.0.0.1 --port $(PORT)
 
 test:
 	$(POETRY) run pytest
