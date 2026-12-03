@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from pydantic_settings import SettingsConfigDict
 
 from src.core.config import Settings
-from src.main import create_app
+from src.main import init_app
 
 
 class IsolatedSettings(Settings):
@@ -11,7 +11,7 @@ class IsolatedSettings(Settings):
 
 
 def test_health_and_openapi() -> None:
-    with TestClient(create_app(IsolatedSettings())) as client:
+    with TestClient(init_app(IsolatedSettings())) as client:
         response = client.get("/health")
         assert response.status_code == 200
         assert response.json() == {"status": "ok"}
@@ -22,7 +22,7 @@ def test_health_and_openapi() -> None:
 
 
 def test_local_frontend_cors() -> None:
-    with TestClient(create_app(IsolatedSettings())) as client:
+    with TestClient(init_app(IsolatedSettings())) as client:
         for origin in ["http://127.0.0.1:5173", "http://localhost:5173"]:
             response = client.options(
                 "/health",
@@ -40,4 +40,4 @@ def test_environment_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = IsolatedSettings()
     assert settings.app_name == "Test backend"
     assert settings.cors_origins == ["http://127.0.0.1:5174"]
-    assert create_app(settings).title == "Test backend"
+    assert init_app(settings).title == "Test backend"
