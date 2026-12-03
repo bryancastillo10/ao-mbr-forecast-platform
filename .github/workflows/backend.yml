@@ -1,0 +1,33 @@
+name: Backend checks
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: backend/.python-version
+      - name: Install Poetry
+        run: pipx install poetry==2.5.2
+      - name: Select interpreter and install locked dependencies
+        run: |
+          poetry env use "$(python -c 'import sys; print(sys.executable)')"
+          make install
+      - run: make check

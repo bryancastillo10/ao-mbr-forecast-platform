@@ -7,11 +7,12 @@ model, and review predictions in English or Traditional Chinese.
 
 ## Current status
 
-**M0 — Project planning and documentation.** This repository contains specifications,
-not a runnable application. Work is tracked by
-[issue #1: project-planning](https://github.com/bryancastillo10/ao-mbr-forecast-platform/issues/1).
-Database access, extraction, training, APIs, and UI have not been implemented or
-validated here.
+**M1 — Development foundation.** The React frontend and minimal FastAPI backend
+are initialized. See [frontend setup](frontend/README.md) and
+[backend setup](backend/README.md). Foundation work is tracked by
+[issue #2](https://github.com/bryancastillo10/ao-mbr-forecast-platform/issues/2).
+The backend exposes a typed health endpoint; database access, extraction,
+cleaning, training and workflow APIs remain unimplemented.
 
 ## Data-first development
 
@@ -87,6 +88,6 @@ reuse. Existing results do not validate the new platform.
 
 Use short-lived branches named `[github-branch-number]-[project-phase]-[task-phrase]`
 and PRs linked to task issues. Example: `1-m0-project-overview`.
-Installation, startup, application checks, and CI
-will be added and verified in M1. Keep credentials, actual plant datasets, generated
-state, and model binaries out of version control.
+Installation, startup and checks are documented in the frontend and backend
+READMEs. The backend has an initial CI workflow. Keep credentials, actual plant
+datasets, generated state, and model binaries out of version control.
