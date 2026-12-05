@@ -32,6 +32,8 @@ The existing process-liveness probe has no storage dependency.
 
 ## First endpoint — test a SQL Server connection
 
+Implemented in FastAPI. The other workbench routes in this plan are proposed.
+
 The Data workspace calls `POST /api/v1/connections` when the user selects
 **Test connection**. For the first deployment, configure one named source
 profile on the backend. The request body is `{}` to test the default profile,
@@ -57,9 +59,9 @@ A successful probe returns HTTP `200` with a response like this.
 | HTTP status | Stable error code | Meaning |
 | --- | --- | --- |
 | `422` | `invalid_request` | Request fields failed schema validation. |
-| `404` | `connection_profile_not_found` | The supplied profile ID is unknown. |
-| `503` | `connection_not_configured` | The default profile or its required configuration is missing. |
-| `503` | `database_unreachable`, `database_timeout`, `database_tls_failed`, or `database_auth_failed` | The driver could not open a verified connection. |
+| `404` | `connection_profile_not_found` | The supplied non-default profile ID is unknown. |
+| `503` | `connection_not_configured` | The default profile is missing. |
+| `503` | `database_driver_unavailable`, `database_unreachable`, `database_timeout`, `database_tls_failed`, or `database_auth_failed` | The driver was unavailable or could not open a verified connection. |
 | `503` | `source_read_failed` | The login reached the database, but the approved source-read probe failed. |
 
 Return errors as `{"error":{"code":"database_auth_failed"}}` so the frontend
@@ -68,12 +70,12 @@ raw driver errors out of responses and logs.
 
 ### Responsibilities in the backend
 
-| Proposed module under `backend/src/` | Responsibility |
+| Module under `backend/src/` | Responsibility |
 | --- | --- |
 | `api/connections.py` | Validate the body, call the connection service, and map its typed outcome to HTTP. Run the blocking SQL probe off the event loop. |
 | `services/connections.py` | Resolve the requested or default profile from the profile repository, invoke the SQL Server repository, and return a safe outcome. |
 | `repositories/connections.py` | Read named profiles from backend settings and implement the SQL Server probe. Open the configured database with bounded login and query timeouts, perform a lightweight database check and a bounded read against the approved source mapping, and close the cursor and connection on every path. |
-| `main.py` | Wire dependencies and register the router. Extend the current local CORS policy to allow `POST` when using the separate Vite origin. |
+| `main.py` | Wire dependencies, register the router, and allow `POST` from configured frontend origins. |
 
 The connection test is synchronous from the frontend's perspective and uses
 a short-lived SQL session. FastAPI starts independently of SQL Server, and

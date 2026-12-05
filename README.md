@@ -11,8 +11,9 @@ model, and review predictions in English or Traditional Chinese.
 are initialized. See [frontend setup](frontend/README.md) and
 [backend setup](backend/README.md). Foundation work is tracked by
 [issue #2](https://github.com/bryancastillo10/ao-mbr-forecast-platform/issues/2).
-The backend exposes a typed health endpoint; database access, extraction,
-cleaning, training and workflow APIs remain unimplemented.
+The backend exposes a typed health endpoint and a SQL Server connection test
+for backend-configured profiles. Extraction, cleaning, training, and dataset
+saves remain planned.
 
 ## Data-first development
 
