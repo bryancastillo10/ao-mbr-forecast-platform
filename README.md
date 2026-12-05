@@ -71,9 +71,11 @@ a single trusted local user with loopback access.
 | [Data integration](docs/DATA_INTEGRATION.md) | Connections, discovery, mapping, extraction |
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |
+| [Backend API endpoint plan](docs/API_ENDPOINTS.md) | Minimum routes for the forecasting workflow |
 
-Detailed API, UI, testing, and deployment specifications will be added when their
-phases begin. Endpoint examples and technology proposals are not implemented contracts.
+Detailed UI, testing, and deployment specifications will be added when their phases
+begin. The API endpoint plan is a discussion baseline; endpoint examples and
+technology proposals are not implemented contracts.
 
 ## Existing pipeline as reference
 
