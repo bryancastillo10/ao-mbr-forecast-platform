@@ -11,8 +11,9 @@ model, and review predictions in English or Traditional Chinese.
 are initialized. See [frontend setup](frontend/README.md) and
 [backend setup](backend/README.md). Foundation work is tracked by
 [issue #2](https://github.com/bryancastillo10/ao-mbr-forecast-platform/issues/2).
-The backend exposes a typed health endpoint; database access, extraction,
-cleaning, training and workflow APIs remain unimplemented.
+The backend exposes a typed health endpoint and a SQL Server connection test
+for backend-configured profiles. Extraction, cleaning, training, and dataset
+saves remain planned.
 
 ## Data-first development
 
@@ -71,9 +72,11 @@ a single trusted local user with loopback access.
 | [Data integration](docs/DATA_INTEGRATION.md) | Connections, discovery, mapping, extraction |
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |
+| [Backend API endpoint plan](docs/API_ENDPOINTS.md) | Minimum routes for the forecasting workflow |
 
-Detailed API, UI, testing, and deployment specifications will be added when their
-phases begin. Endpoint examples and technology proposals are not implemented contracts.
+Detailed UI, testing, and deployment specifications will be added when their phases
+begin. The API endpoint plan is a discussion baseline; endpoint examples and
+technology proposals are not implemented contracts.
 
 ## Existing pipeline as reference
 

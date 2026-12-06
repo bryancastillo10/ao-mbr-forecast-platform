@@ -40,7 +40,7 @@ SQL Server/ODBC compatibility have not been validated by this foundation.
 Settings load from `backend/.env` when commands run in `backend/`; environment
 variables take precedence. All settings use the `AO_MBR_` prefix.
 `APP_NAME` controls the API title; `CORS_ORIGINS` is a JSON list of exact
-frontend origins. Defaults allow GET requests from `http://127.0.0.1:5173`
+frontend origins. Defaults allow GET and POST requests from `http://127.0.0.1:5173`
 and `http://localhost:5173`, without cookies or other browser credentials.
 If Vite chooses a different port, set the exact origin explicitly.
 
@@ -56,8 +56,30 @@ request above; it is not authentication. `GET /health` reports process liveness
 only, with HTTP 200 and `{"status":"ok"}`. Database, cleaning and ML readiness
 will need separate contracts when those capabilities exist.
 
-No database credentials are needed. Keep secrets in backend-controlled storage,
-outside version control, responses and logs.
+## SQL Server connection test
+
+`POST /api/v1/connections` with body `{}` probes the default profile. To
+test a different configured profile, send `{"connection_id":"profile-id"}`.
+The route checks access to the configured database and read permission on one
+approved source column. `GET /health` remains independent of the probe.
+
+Install Microsoft ODBC Driver 18 in the environment that runs FastAPI, then
+complete the commented profile settings in `.env.example` in your local
+`backend/.env` or backend environment. Use a SQL Server login with read
+permission on the approved source. Set the host and actual TCP port as seen
+from the backend runtime. The driver requires encrypted transport and a trusted
+certificate matching the configured host. Keep credentials outside version
+control and browser requests.
+
+```bash
+curl -i http://127.0.0.1:8000/api/v1/connections \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+A successful response includes `database_access: "passed"` and
+`source_read: "passed"`. Failed probes return a stable error code. With no
+default profile configured, the route returns `503 connection_not_configured`.
+See the [endpoint contract](../docs/API_ENDPOINTS.md).
 
 ## Structure and boundaries
 
@@ -66,9 +88,9 @@ outside version control, responses and logs.
 - `src/core/`: backend configuration.
 - `tests/`: health/OpenAPI, local CORS and environment configuration checks.
 
-Integration modules, shared domain/data contracts, persistence and cleaning/ML
-services remain future work. API liveness models are local to this service;
-they do not establish shared dataset contracts. See
+The connection test uses `src/api/connections.py`, `src/services/connections.py`,
+and `src/repo/connections.py`. Extraction, shared domain/data contracts,
+persistence and cleaning/ML services remain future work. See
 [architecture](../docs/ARCHITECTURE.md).
 
 ## Commands
@@ -103,7 +125,7 @@ Validated on 2026-12-03 with Python 3.15.2 and Poetry 2.5.2:
 locked install, Poetry lock consistency, Ruff lint/format, strict mypy and three
 pytest checks passed. A temporary Uvicorn process served the expected health
 JSON, local frontend CORS header and interactive docs over loopback.
-GitHub Actions execution and SQL Server/ODBC integration are not validated here.
+GitHub Actions execution and a live SQL Server connection are not validated here.
 
 Runtime pins: FastAPI 0.165.0, Pydantic 2.14.4, pydantic-settings 2.16.3,
 Uvicorn 0.55.0. Test/tool pins: pytest 9.2.0, httpx2 2.17.0, Ruff 0.17.6,
