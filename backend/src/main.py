@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.connections import connection_router
 from src.api.health import router as health_router
 from src.core.config import Settings
-from src.repositories.connections import (
+from src.repo.connections import (
     SettingsProfileRepository,
     SqlServerProbeRepository,
 )
