@@ -74,7 +74,7 @@ raw driver errors out of responses and logs.
 | --- | --- |
 | `api/connections.py` | Validate the body, call the connection service, and map its typed outcome to HTTP. Run the blocking SQL probe off the event loop. |
 | `services/connections.py` | Resolve the requested or default profile from the profile repository, invoke the SQL Server repository, and return a safe outcome. |
-| `repositories/connections.py` | Read named profiles from backend settings and implement the SQL Server probe. Open the configured database with bounded login and query timeouts, perform a lightweight database check and a bounded read against the approved source mapping, and close the cursor and connection on every path. |
+| `repo/connections.py` | Read named profiles from backend settings and implement the SQL Server probe. Open the configured database with bounded login and query timeouts, perform a lightweight database check and a bounded read against the approved source mapping, and close the cursor and connection on every path. |
 | `main.py` | Wire dependencies, register the router, and allow `POST` from configured frontend origins. |
 
 The connection test is synchronous from the frontend's perspective and uses

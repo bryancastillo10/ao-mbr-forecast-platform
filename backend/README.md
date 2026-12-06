@@ -89,7 +89,7 @@ See the [endpoint contract](../docs/API_ENDPOINTS.md).
 - `tests/`: health/OpenAPI, local CORS and environment configuration checks.
 
 The connection test uses `src/api/connections.py`, `src/services/connections.py`,
-and `src/repositories/connections.py`. Extraction, shared domain/data contracts,
+and `src/repo/connections.py`. Extraction, shared domain/data contracts,
 persistence and cleaning/ML services remain future work. See
 [architecture](../docs/ARCHITECTURE.md).
 
