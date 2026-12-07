@@ -83,15 +83,84 @@ See the [endpoint contract](../docs/API_ENDPOINTS.md).
 
 ## Structure and boundaries
 
-- `src/main.py`: app factory and HTTP middleware composition.
-- `src/api/`: routes and API-owned typed response models.
-- `src/core/`: backend configuration.
-- `tests/`: health/OpenAPI, local CORS and environment configuration checks.
+```text
+src/
+  main.py                      # App factory, dependencies and middleware
+  configs/settings.py          # Typed backend environment settings
+  routes/
+    router.py                  # Health and versioned router composition
+    v1.py                      # /api/v1 prefix and feature registration
+  errors/
+    codes.py                   # Generic stable error codes
+    exceptions.py              # HTTP-independent application errors
+    schemas.py                 # Shared error response models
+    handlers.py                # HTTP mappings and unexpected-error boundary
+  features/
+    health/
+      handler.py
+      schemas.py
+    connections/
+      handler.py               # Request handling; blocking work in thread pool
+      schemas.py               # HTTP request/response models
+      service.py               # Connection-testing use case
+      interfaces.py            # Repository protocols
+      repo.py                  # Config lookup and SQL Server probe
+      errors.py                # Feature-specific safe errors/codes
+  utils/                       # Domain-independent helpers when needed
+http/                          # Manual .http request examples
+tests/                         # Routes, errors and feature boundary checks
+```
 
-The connection test uses `src/api/connections.py`, `src/services/connections.py`,
-and `src/repo/connections.py`. Extraction, shared domain/data contracts,
-persistence and cleaning/ML services remain future work. See
-[architecture](../docs/ARCHITECTURE.md).
+Handlers call services; services consume repository protocols; repositories own
+external access and driver-error translation. Services and application exceptions
+do not import FastAPI. Health has no service or repository because it needs neither.
+Keep business rules inside their feature rather than in `utils/`.
+
+To add a feature, define its relative routes in `features/<name>/handler.py`,
+wire its dependencies in `main.py`, and pass its router through `routes/v1.py`.
+Only `v1.py` defines the version prefix. Unversioned operational routes belong
+in `routes/router.py`. Add only the layers the feature needs.
+
+Feature exceptions extend `ApplicationError` with a stable, non-sensitive code.
+Register each supported code/status pair in `errors/handlers.py`; unmapped
+application codes fail closed as `500 internal_error`. Handlers let exceptions
+propagate to this shared HTTP boundary. Document applicable error responses
+using `ErrorResponse`; the central router adds shared 405/500 models.
+
+## Error contract
+
+Errors use `{"error":{"code":"..."}}`. Existing connection codes and HTTP
+statuses are preserved. Generic errors are:
+
+| HTTP status | Code | Meaning |
+| --- | --- | --- |
+| 422 | `invalid_request` | Invalid request fields, missing body, or malformed JSON |
+| 404 | `not_found` | Unknown route |
+| 405 | `method_not_allowed` | Unsupported method; preserves the `Allow` header |
+| Other HTTP error status | `http_error` | Framework/application HTTP error; preserves its status and headers |
+| 500 | `internal_error` | Unexpected exception, response validation failure, or unmapped application error |
+
+Codes support translation by the frontend. Responses omit exception details and
+validation input values. Unexpected-error logs contain only a fixed message and
+the generic code, without exception text, tracebacks, request bodies, or URLs.
+The error boundary runs inside CORS so allowed frontend origins receive CORS
+headers on failures, including 500 responses. CORS preflight remains middleware
+behavior, with its own response format. Once response headers have been sent,
+a streaming/background failure cannot replace that response with a JSON error;
+the boundary records only the safe generic failure.
+
+## Manual API requests
+
+The [http folder](http/README.md) contains ready-to-run requests:
+[health](http/health.http) and [connections](http/connections.http).
+Start the backend, open a file in a compatible HTTP client, and send the examples
+individually. Each file defines a loopback `baseUrl`; connection examples include
+default/named profile bodies and expected errors. Keep credentials in backend
+configuration. Successful SQL probes require a configured profile and reachable
+SQL Server; health and validation/routing error examples work without a database.
+
+Extraction, shared domain/data contracts, persistence and cleaning/ML services
+remain future work. See [architecture](../docs/ARCHITECTURE.md).
 
 ## Commands
 
@@ -120,6 +189,13 @@ management uses pyenv. Commit dependency changes and the regenerated lockfile
 together. Dependency upgrades require rerunning these checks.
 
 ## Validation record
+Validated on 2026-12-07 for the routing/error foundation: `make check` passed
+lockfile validation, Ruff lint/format, strict mypy and all 30 tests. A temporary
+loopback Uvicorn server with empty profiles served all 10 requests from the
+`.http` examples with their expected status/payloads. Local documentation link
+targets were checked. SQL Server success and the installed editor HTTP clients
+were not exercised in this check; connection repository tests use a fake driver.
+
 
 Validated on 2026-12-03 with Python 3.15.2 and Poetry 2.5.2:
 locked install, Poetry lock consistency, Ruff lint/format, strict mypy and three
