@@ -1,0 +1,9 @@
+@baseUrl = http://127.0.0.1:8000
+
+### Process liveness — 200 {"status":"ok"}; no SQL Server required
+GET {{baseUrl}}/health
+Accept: application/json
+
+### OpenAPI schema — 200
+GET {{baseUrl}}/openapi.json
+Accept: application/json

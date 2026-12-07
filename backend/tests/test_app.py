@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic_settings import SettingsConfigDict
 
-from src.core.config import Settings
+from src.configs.settings import Settings
 from src.main import init_app
 
 
@@ -41,3 +41,23 @@ def test_environment_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.app_name == "Test backend"
     assert settings.cors_origins == ["http://127.0.0.1:5174"]
     assert init_app(settings).title == "Test backend"
+
+
+def test_central_routes_and_shared_error_schema() -> None:
+    with TestClient(init_app(IsolatedSettings())) as client:
+        schema = client.get("/openapi.json").json()
+        assert set(schema["paths"]) == {"/health", "/api/v1/connections"}
+        for path, method, statuses in [
+            ("/health", "get", (405, 500)),
+            ("/api/v1/connections", "post", (404, 405, 422, 500, 503)),
+        ]:
+            for status in statuses:
+                response = schema["paths"][path][method]["responses"][str(status)]
+                assert response["content"]["application/json"]["schema"] == {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                }
+        assert "HTTPValidationError" not in schema["components"]["schemas"]
+        assert client.get("/docs").status_code == 200
+        assert client.get("/redoc").status_code == 200
+        assert client.post("/connections", json={}).status_code == 404
+        assert client.get("/api/v1/health").status_code == 404

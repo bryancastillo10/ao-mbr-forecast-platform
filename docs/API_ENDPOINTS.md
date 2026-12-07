@@ -19,7 +19,7 @@ Organize each workbench feature into handler, service, and repository layers.
 
 | Layer | Owns | Test boundary |
 | --- | --- | --- |
-| Handler | FastAPI route, request and response schemas, dependency injection, and HTTP status mapping. | Substitute the service to verify request validation and response mapping. |
+| Handler | FastAPI route, request and response schemas, dependency injection, and typed responses. Shared exception handlers own HTTP error mapping. | Substitute the service to verify request validation and response mapping. |
 | Service | The use case, application rules, orchestration, and typed outcomes. | Substitute repositories to exercise success and failure without a real database or HTTP server. |
 | Repository | External reads and writes, including configuration lookup, database access, and driver error translation. | Exercise the adapter with a fake driver and verify permissions and connectivity against a test database. |
 
@@ -72,10 +72,34 @@ raw driver errors out of responses and logs.
 
 | Module under `backend/src/` | Responsibility |
 | --- | --- |
-| `api/connections.py` | Validate the body, call the connection service, and map its typed outcome to HTTP. Run the blocking SQL probe off the event loop. |
-| `services/connections.py` | Resolve the requested or default profile from the profile repository, invoke the SQL Server repository, and return a safe outcome. |
-| `repo/connections.py` | Read named profiles from backend settings and implement the SQL Server probe. Open the configured database with bounded login and query timeouts, perform a lightweight database check and a bounded read against the approved source mapping, and close the cursor and connection on every path. |
-| `main.py` | Wire dependencies, register the router, and allow `POST` from configured frontend origins. |
+| `features/connections/handler.py` | Validate the body, call the connection service, and return a typed success response. Shared error handlers translate failures to HTTP. Run the blocking SQL probe off the event loop. |
+| `features/connections/service.py` | Resolve the requested or default profile from the profile repository, invoke the SQL Server repository, and return a safe outcome. |
+| `features/connections/repo.py` | Read named profiles from backend settings and implement the SQL Server probe. Open the configured database with bounded login and query timeouts, perform a lightweight database check and a bounded read against the approved source mapping, and close the cursor and connection on every path. |
+| `main.py` | Wire dependencies, install shared error handlers and CORS, and include the centrally composed router. |
+
+Route registration is centralized in `routes/router.py`; `routes/v1.py` owns the
+single `/api/v1` prefix and includes feature routers. `features/health/handler.py`
+keeps `GET /health` outside that prefix. Typed settings live in
+`configs/settings.py`; repository protocols live beside each feature service.
+
+All request validation uses `422 invalid_request`. Unknown routes use
+`404 not_found`, unsupported methods use `405 method_not_allowed` (with `Allow`),
+and other HTTP exceptions use their original status with `http_error`.
+Unexpected exceptions, response validation failures and unregistered application
+error codes use `500 internal_error`. `errors/handlers.py` owns this translation;
+`errors/schemas.py` defines the shared `ErrorResponse` model used in OpenAPI.
+Application and feature exceptions remain independent of FastAPI.
+
+Every error above uses the same `{"error":{"code":"..."}}` envelope, with no
+raw exception text, validation inputs or credentials. Unexpected failures log a
+fixed safe message/code without exception text or tracebacks. Allowed local
+frontend origins receive CORS headers on errors, including 500 responses.
+CORS preflight uses the middleware's own response format. Errors after response
+headers are sent cannot replace an existing streaming/background response.
+
+See [manual API examples](../backend/http/README.md) for `.http` requests and
+[backend conventions](../backend/README.md#structure-and-boundaries) for adding
+features, registering routers and mapping stable application error codes.
 
 The connection test is synchronous from the frontend's perspective and uses
 a short-lived SQL session. FastAPI starts independently of SQL Server, and

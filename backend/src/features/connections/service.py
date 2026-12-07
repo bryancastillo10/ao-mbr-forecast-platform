@@ -1,15 +1,5 @@
-from typing import Protocol
-
-from src.core.config import SqlServerProfile
-from src.core.connection_errors import ConnectionErrorCode, ConnectionProbeError
-
-
-class ProfileRepository(Protocol):
-    def get(self, connection_id: str) -> SqlServerProfile | None: ...
-
-
-class SourceProbeRepository(Protocol):
-    def check_source(self, profile: SqlServerProfile) -> None: ...
+from src.features.connections.errors import ConnectionErrorCode, ConnectionProbeError
+from src.features.connections.interfaces import ProfileRepository, SourceProbeRepository
 
 
 class ConnectionService:

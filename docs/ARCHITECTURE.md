@@ -157,33 +157,37 @@ Transport, job claiming, cancellation, timeouts and concurrency need concrete M4
 contracts. A distributed broker, cloud service or container platform is not assumed
 merely because cleaning and ML are microservices.
 
-## Proposed repository layout
+## Repository layout and implementation status
 
 ```text
 frontend/                    # bilingual task controls and result views
-backend
-  api/
-  core/                      # settings, logging, secret references
-  modules/
-    connections/
-    data_identification/     # discovery, plant profiles, parameter mapping
-    extraction/
-    orchestration/
-    dataset_persistence/     # cleaned/prediction database saves
-    experiments/
-    predictions/
-  infrastructure/            # SQL adapters, metadata persistence, service clients
-services/
+backend/
+  src/
+    main.py                  # application factory and dependency wiring
+    configs/                 # typed runtime settings
+    routes/                  # central route and version composition
+    errors/                  # shared errors and HTTP translation
+    features/
+      health/                # implemented process liveness
+      connections/           # implemented SQL Server connection test
+      # Future features: data identification, extraction, orchestration,
+      # dataset persistence, experiments and predictions.
+    utils/                   # reusable domain-independent helpers
+  http/                      # manual API request examples
+  tests/                     # backend checks using synthetic inputs
+services/                    # proposed service projects
   cleaning/                  # cleaning API/job runner and rule execution
   ml_training/               # training/evaluation/prediction API/job runner
-ml/                          # reusable ML logic independent of SQL and HTTP
-contracts/                   # shared versioned dataset/job/domain schemas
-configs/                     # sanitized examples
-tests/                       # synthetic fixtures and service/integration checks
+ml/                          # proposed reusable ML logic independent of SQL/HTTP
+contracts/                   # proposed shared versioned domain/data/job schemas
+configs/                     # proposed sanitized profile examples
+tests/                       # proposed cross-service integration checks
 docs/
 ```
 
-This is a proposed layout, not existing scaffolding. Shared contracts must not
+The backend `src/` structure is implemented for health and connections; see the
+[backend README](../backend/README.md#structure-and-boundaries). Other modules
+and services in this outline remain proposed. Shared contracts must not
 turn into hidden shared mutable state between services.
 
 ## Local operation

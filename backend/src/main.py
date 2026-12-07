@@ -3,20 +3,21 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.connections import connection_router
-from src.api.health import router as health_router
-from src.core.config import Settings
-from src.repo.connections import (
+from src.configs.settings import Settings
+from src.errors.handlers import register_error_handlers
+from src.features.connections.repo import (
     SettingsProfileRepository,
     SqlServerProbeRepository,
 )
-from src.services.connections import ConnectionService
+from src.features.connections.service import ConnectionService
+from src.routes.router import api_router
 
 
-## 起點
 def init_app(settings: Settings | None = None) -> FastAPI:
     settings = settings if settings is not None else Settings()
     app = FastAPI(title=settings.app_name, version="0.1.0")
+    register_error_handlers(app)
+    # Added last so CORS also wraps unexpected-error responses.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -24,11 +25,10 @@ def init_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Accept", "Content-Type"],
         allow_credentials=False,
     )
-    app.include_router(health_router)
-    service = ConnectionService(
+    connections = ConnectionService(
         SettingsProfileRepository(settings.sql_server_profiles),
         SqlServerProbeRepository(),
         settings.default_connection_id,
     )
-    app.include_router(connection_router(service), prefix="/api/v1")
+    app.include_router(api_router(connections))
     return app

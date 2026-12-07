@@ -1,18 +1,12 @@
 """Process liveness; this does not claim database or worker readiness."""
 
-from typing import Literal
-
 from fastapi import APIRouter
-from pydantic import BaseModel
+
+from src.features.health.schemas import HealthResponse
 
 router = APIRouter()
 
 
-class HealthResponse(BaseModel):
-    status: Literal["ok"] = "ok"
-
-
-# Server狀態檢查
 @router.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> HealthResponse:
     return HealthResponse()
