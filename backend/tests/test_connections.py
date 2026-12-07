@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic_settings import SettingsConfigDict
 
-from src.core.config import Settings, SqlServerProfile
+from src.configs.settings import Settings, SqlServerProfile
 from src.main import init_app
 
 PATH = "/api/v1/connections"

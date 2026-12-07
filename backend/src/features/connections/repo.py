@@ -1,8 +1,8 @@
 from collections.abc import Mapping
 from contextlib import closing
 
-from src.core.config import SqlServerProfile
-from src.core.connection_errors import ConnectionErrorCode, ConnectionProbeError
+from src.configs.settings import SqlServerProfile
+from src.features.connections.errors import ConnectionErrorCode, ConnectionProbeError
 
 LOGIN_TIMEOUT_SECONDS = 5
 QUERY_TIMEOUT_SECONDS = 5
