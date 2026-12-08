@@ -67,6 +67,7 @@ accuracy, gas reference conditions or chemical concentration.
 - Feature checkmarks describe the configured tasks, not proven causal relationships
   or guaranteed availability. Verify data coverage before training each task.
 - Cleaning thresholds, filling, sensor-fault rules and sampling assumptions are
-  not specified by this workbook. Use the rules the user will provide.
+  not specified by this workbook. See the supplied Word principles and unresolved
+  rule choices in [DATA_CLEANING_SERVICE.md](DATA_CLEANING_SERVICE.md).
 - Forecasts of recorded dosing/airflow do not constitute optimized setpoints or
   permission to control equipment.

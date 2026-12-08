@@ -34,7 +34,12 @@ These values are illustrative.
 | Saving predictions | Selected model's predictions with timestamps and target columns |
 
 Preserve raw data separately from cleaned data. Keep filled, repaired and observed
-values distinguishable through masks. For compatibility exports, retain the
+values distinguishable through masks. Upstream Word-procedure correction and
+downstream sibling-style preparation are separate dataset stages. Preserve
+upstream quality through downstream transformations; the existing sibling loader
+does not consume upstream masks. See the proposed
+[cleaning service guide](DATA_CLEANING_SERVICE.md) before using these outputs for ML.
+For downstream compatibility exports, retain the
 reference bundle: `data_filled.csv`, `data_filled_mask.csv`,
 `data_sensor_fault_mask.csv`, `data_short_error_replacement_mask.csv` and
 `data_synchronized_corrupt_mask.csv`. Preserve their existing alignment rules;
@@ -54,7 +59,9 @@ the synchronized-corrupt mask can include timestamps removed from cleaned data.
 
 ## Details to add later
 
-The user will supply cleaning rules and preprocessing requirements. Confirm exact
+The supplied Word principles are reviewed in
+[DATA_CLEANING_SERVICE.md](DATA_CLEANING_SERVICE.md); executable rule choices and
+the downstream preparation policy still need confirmation. Confirm exact
 target mappings, destination schemas and training settings during implementation.
 Fit learned transformations on training data only and preserve quality information
 for evaluation. See [ML_PIPELINE.md](ML_PIPELINE.md) for ML guidance and

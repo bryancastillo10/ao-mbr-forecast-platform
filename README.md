@@ -71,6 +71,7 @@ a single trusted local user with loopback access.
 | [Technology stack](docs/TECH_STACK.md) | Preferred stack, environment conventions and validation gates |
 | [Data integration](docs/DATA_INTEGRATION.md) | Connections, discovery, mapping, extraction |
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
+| [Upstream cleaning service guide](docs/DATA_CLEANING_SERVICE.md) | Review of supplied Word principles, proposed service contracts and handoff to downstream preparation |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |
 | [Backend API endpoint plan](docs/API_ENDPOINTS.md) | Minimum routes for the forecasting workflow |
 
@@ -86,6 +87,10 @@ the first compatibility baseline, not a runtime dependency. It is not modified b
 this planning work. Review its
 filling rules, A1/A2 combinations, fault thresholds, and training assumptions before
 reuse. Existing results do not validate the new platform.
+
+The supplied Word cleaning procedure precedes the sibling pipeline's cleaning.
+Keep upstream anomaly correction and downstream forecasting preparation as
+separate versioned stages; see the [service guide](docs/DATA_CLEANING_SERVICE.md).
 
 ## Development
 

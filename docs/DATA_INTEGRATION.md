@@ -16,8 +16,11 @@ The other computer's database has not been reverified during this planning task.
    then verify the required tables, columns and timestamps.
 3. **Extract:** the user selects a date range; the backend reads the measurements
    using the previous workflow's inclusive range behavior.
-4. **Clean:** the cleaning service applies the rules the user will provide and
-   returns a cleaned dataset, masks and a change summary.
+4. **Clean:** apply the supplied Word-document procedure as upstream Stage A,
+   returning a cleaned dataset, masks and a change summary. Sibling-style
+   forecasting preparation is a separate downstream Stage B; see
+   [DATA_CLEANING_SERVICE.md](DATA_CLEANING_SERVICE.md) for the proposed handoff
+   and unresolved rule semantics.
 5. **Review and save:** the user reviews the cleaned data and saves it to a
    designated database table.
 6. **Train and compare:** the ML service uses the chosen dataset, time-series
@@ -61,6 +64,6 @@ On the computer with database access, compare a small unchanged date range with
 the previous workflow: row counts, first/last timestamps, aliases and values.
 Then verify cleaning outputs/masks and database saves separately.
 
-Exact cleaning rules, target-name differences and output-table details can be
-resolved when supplied or needed. Record those decisions in
-[DECISIONS.md](DECISIONS.md); they do not require expanding this guideline now.
+Cleaning principles have been supplied; executable rule details remain open in
+[DATA_CLEANING_SERVICE.md](DATA_CLEANING_SERVICE.md). Target-name differences and
+output-table details still need resolution during their implementation tasks.

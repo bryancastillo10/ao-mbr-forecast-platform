@@ -89,9 +89,11 @@ See [DATA_INTEGRATION.md](DATA_INTEGRATION.md) and
 
 ## Cleaning boundary and pending rules
 
-The user will supply statistical cleaning rules and previously tried preprocessing.
-Do not invent thresholds, outlier tests, filling methods, order of operations or
-A1/A2 combinations in advance. Version the supplied rule set and all user options.
+The supplied Word procedure defines upstream anomaly correction, followed by a
+separate sibling-style forecasting preparation stage. The review and proposed
+service contracts are in [DATA_CLEANING_SERVICE.md](DATA_CLEANING_SERVICE.md).
+Some executable semantics remain open. Do not invent thresholds, filling methods
+or A1/A2 combinations. Version both stage policies and all user options.
 
 Each cleaning job consumes an immutable raw dataset reference plus rule/configuration
 revision. It produces a new dataset, aligned quality masks, per-rule affected counts,
