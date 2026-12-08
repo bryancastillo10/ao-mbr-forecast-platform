@@ -9,7 +9,8 @@ already used by `ao-mbr-data-pipeline`.
 1. Configure and test a SQL Server connection.
 2. Identify sensor data using existing source mappings and workbook aliases.
 3. Extract a user-selected date range and preview the data.
-4. Apply the cleaning rules the user will provide; review and save cleaned data.
+4. Apply the supplied upstream cleaning principles; review and save cleaned data.
+   Keep downstream forecasting preparation separate.
 5. Select a workbook prediction task, forecast horizon/frequency, chronological
    train/validation/test percentages, and one or more algorithms:
    Ridge, Random Forest, XGBoost or LSTM.
@@ -40,5 +41,6 @@ process overview, and access to saved run settings and results.
 - [TECH_STACK.md](TECH_STACK.md): selected tools.
 
 Add detailed acceptance checks to the relevant implementation issue when needed.
-Cleaning algorithms and exact deployment details remain open until supplied or
-addressed in their phase.
+The supplied cleaning principles and proposed service contract are reviewed in
+[DATA_CLEANING_SERVICE.md](DATA_CLEANING_SERVICE.md). Executable rule details,
+downstream preparation policy and exact deployment details remain open.
