@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local reference document; the reviewed service guide is maintained in Markdown.
+/data cleaning principle for SSMS.docx
