@@ -9,12 +9,14 @@ from src.configs.settings import SqlServerProfile
 from src.errors.handlers import register_error_handlers
 from src.features.connections.errors import ConnectionErrorCode, ConnectionProbeError
 from src.features.connections.handler import connection_router
-from src.features.connections.service import ConnectionService
+from src.features.connections.service import ConnectionResult, ConnectionService
 
 
 def test_handler_uses_service_without_repositories() -> None:
     service = Mock(spec=ConnectionService)
-    service.test_connection.return_value = "named-profile"
+    service.test_connection.return_value = ConnectionResult(
+        "named-profile", "sqlserver"
+    )
     app = FastAPI()
     register_error_handlers(app)
     app.include_router(connection_router(service))
@@ -38,7 +40,9 @@ def test_service_resolves_profiles_and_propagates_safe_errors() -> None:
     probe = Mock()
     profiles.get.return_value = profile
     service = ConnectionService(profiles, probe, "default-profile")
-    assert service.test_connection(None) == "default-profile"
+    assert service.test_connection(None) == ConnectionResult(
+        "default-profile", "sqlserver"
+    )
     profiles.get.assert_called_once_with("default-profile")
     probe.check_source.assert_called_once_with(profile)
 

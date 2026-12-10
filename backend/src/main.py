@@ -5,11 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from src.configs.settings import Settings
 from src.errors.handlers import register_error_handlers
-from src.features.connections.repo import (
-    SettingsProfileRepository,
-    SqlServerProbeRepository,
-)
+from src.features.connections.repo import SettingsProfileRepository
 from src.features.connections.service import ConnectionService
+from src.features.connections.sqlite_demo import ConfiguredSourceProbeRepository
 from src.routes.router import api_router
 
 
@@ -26,8 +24,10 @@ def init_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
     )
     connections = ConnectionService(
-        SettingsProfileRepository(settings.sql_server_profiles),
-        SqlServerProbeRepository(),
+        SettingsProfileRepository(
+            {**settings.sql_server_profiles, **settings.sqlite_demo_profiles}
+        ),
+        ConfiguredSourceProbeRepository(),
         settings.default_connection_id,
     )
     app.include_router(api_router(connections))

@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from contextlib import closing
 
-from src.configs.settings import SqlServerProfile
+from src.configs.settings import ConnectionProfile, SqlServerProfile
 from src.features.connections.errors import ConnectionErrorCode, ConnectionProbeError
 
 LOGIN_TIMEOUT_SECONDS = 5
@@ -9,10 +9,10 @@ QUERY_TIMEOUT_SECONDS = 5
 
 
 class SettingsProfileRepository:
-    def __init__(self, profiles: Mapping[str, SqlServerProfile]) -> None:
+    def __init__(self, profiles: Mapping[str, ConnectionProfile]) -> None:
         self.profiles = profiles
 
-    def get(self, connection_id: str) -> SqlServerProfile | None:
+    def get(self, connection_id: str) -> ConnectionProfile | None:
         return self.profiles.get(connection_id)
 
 

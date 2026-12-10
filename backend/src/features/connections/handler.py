@@ -25,10 +25,12 @@ def connection_router(service: ConnectionService) -> APIRouter:
         },
     )
     def test_connection(body: ConnectionRequest) -> ConnectionResponse:
-        # A synchronous handler keeps blocking ODBC work in the thread pool.
-        connection_id = service.test_connection(body.connection_id)
+        # A synchronous handler keeps blocking database work in the thread pool.
+        result = service.test_connection(body.connection_id)
         return ConnectionResponse(
-            connection_id=connection_id, checks=ConnectionChecks()
+            connection_id=result.connection_id,
+            engine=result.engine,
+            checks=ConnectionChecks(),
         )
 
     return router
