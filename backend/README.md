@@ -107,7 +107,8 @@ an unreadable schema/table/column returns `source_read_failed`.
 
 Success includes `"engine":"sqlite"` (SQL Server success includes
 `"engine":"sqlserver"`). This tests local file access and one source read,
-not SQL Server connectivity or data extraction. The generator remains a separate
+not SQL Server connectivity or extraction through this connection-test route.
+The separate demo extraction adapter is described below. The generator remains a separate
 Make command. To make `{}` select the demo too, set
 `AO_MBR_DEFAULT_CONNECTION_ID=demo-source`; otherwise it still selects `plant-source`.
 Each profile ID must be unique across SQL Server and SQLite configuration.
@@ -188,8 +189,184 @@ default/named profile bodies and expected errors. Keep credentials in backend
 configuration. Successful SQL probes require a configured profile and reachable
 SQL Server; health and validation/routing error examples work without a database.
 
-Extraction, shared domain/data contracts, persistence and cleaning/ML services
-remain future work. See [architecture](../docs/ARCHITECTURE.md).
+Multi-parameter assembly, derived database saves and cleaning/ML services remain
+future work. See [architecture](../docs/ARCHITECTURE.md).
+
+## Single-parameter extraction
+
+Implemented routes:
+
+- `GET /api/v1/parameters?connection_id=plant-source&mapping_id=plant-sensors&mapping_revision=1`
+  lists parameters from the approved backend mapping.
+- `POST /api/v1/extractions` durably queues one parameter and one inclusive local
+  datetime range. It returns HTTP 202, `job_id`, `status: "queued"`, a status URL
+  and a browser-readable `Location` header.
+- `GET /api/v1/jobs/{job_id}` returns queued/running/completed/failed/interrupted
+  status. Completion includes the immutable raw dataset ID, pinned mapping hash,
+  range, coverage, NULL counts and bounded preview. Failed jobs have no result.
+
+No extraction mappings load by default. From the repository root, prepare a
+local mapping file:
+
+```bash
+mkdir -p .local
+cp backend/configs/sensor-mapping.example.json .local/plant-sensors.json
+```
+
+The example contains all 30 documented workbook measurements and is deliberately
+`approved: false`. Review that local copy against the actual SQL Server schema:
+connection IDs, schema, tables, value/record-ID/date/time fields and their types.
+Verify the exact anoxic `DO ` names, airflow aliases, units and local time meaning.
+The example's `dbo` schema and date/time/ID fields are compatibility assumptions,
+not verified plant DDL. Record known time meaning in `timezone_description`;
+otherwise retain `null`. Mark the reviewed mapping `approved: true` and configure
+the existing SQL Server profile separately with backend credentials.
+
+In `backend/.env`, add:
+
+```dotenv
+AO_MBR_EXTRACTION_MAPPINGS_FILE=.local/plant-sensors.json
+AO_MBR_EXTRACTION_ROOT=.local/extractions
+```
+
+Both paths resolve from the repository root. Restart the backend after mapping
+changes. Once used, a mapping ID/revision/hash is immutable in job metadata;
+changed bindings require a new revision. SQL Server identifiers are discovered
+and verified again for the selected parameter at execution, not trusted merely
+because a mapping was approved. Source tables receive SELECT operations only.
+The configured SQL identity must enforce read-only source permissions.
+
+Example request (use [extractions.http](http/extractions.http) for repeated calls):
+
+```json
+{
+  "connection_id": "plant-source",
+  "mapping_id": "plant-sensors",
+  "mapping_revision": "1",
+  "parameter_id": "A1_Qin",
+  "start": "2026-04-01T00:00:00",
+  "end": "2026-04-02T00:00:00"
+}
+```
+
+All fields are required. Parameter IDs are exact case-sensitive workbook aliases.
+Only complete local ISO datetimes through seconds, optionally with up to six
+fractional digits, are accepted. Reject offsets/`Z`, numeric epochs, dates without
+times and reversed ranges. Equal endpoints request one exact instant. Both
+endpoints are inclusive; end minutes are not expanded. SQL time precision above
+six fractional digits (including `time(7)`) is rejected rather than truncated by
+the Python/ODBC time representation. Source date strings must be ISO dates and
+time strings must be ISO times through seconds; native date/time values are
+supported. Non-midnight time in a native date-field datetime is rejected.
+
+The frontend repeats the request with a different `parameter_id` and the same
+range, polls each job, and retains each completed dataset ID. Each POST creates
+a separate version. No source queries run while polling. No resampling, filling,
+unit conversions, paired-section combination or duplicate resolution occurs.
+Duplicate timestamps, nonnumeric/nonfinite readings and malformed timestamps
+fail safely. Source NULLs remain NULL; no expected sampling cadence is inferred.
+Additional source quality-flag columns are not yet supported by the mapping
+contract; manifests explicitly mark them unconfigured. Do not treat these
+artifacts as having validated source-quality flags or cleaning eligibility.
+
+### Execution, artifacts and recovery
+
+The app lifespan starts one local worker with one active extraction at a time.
+SQLite owns durable jobs and mapping hashes; a separate SQLite exclusive lease
+allows only one worker owner per storage root across app processes. A second
+process keeps health/polling available but rejects submissions with
+`extraction_worker_unavailable`. This is a single local deployment, not a
+distributed queue. Startup does not connect to SQL Server. Source sessions have
+a five-second login timeout and a configurable query timeout (default ten seconds).
+
+Defaults: 31-day maximum range, 100,000 rows, 50 MB per artifact bundle, 120-second
+processing deadline, 20 preview rows, and 100 queued/running jobs. Configure
+`AO_MBR_EXTRACTION_LIMITS__<FIELD>` using the names in `.env.example`. Deadline
+checks occur between blocking driver operations/batches; an active call may run
+until its query/login timeout. Row/byte/deadline breaches fail without publishing
+a truncated dataset. Shutdown waits for the active bounded job to finish; queued
+jobs remain queued. On restart, ownership is acquired before marking abandoned
+running jobs interrupted and resuming queued jobs. Source identity changes fail
+queued work safely; secret rotation alone does not change source identity.
+
+The gitignored storage root contains `jobs.sqlite3`, `worker.sqlite3` and
+`artifacts/<dataset_id>/`. Artifact files are:
+
+- `data.csv`: `datetime` plus one alias, exact numeric text and blank source NULLs.
+- `records.jsonl`: source IDs, original date/time text, assembled timestamps,
+  typed numeric text and source-NULL provenance, preserving decimal precision.
+- `manifest.json`: result, pinned mapping/policy, extraction time, implementation
+  and dependency versions, consistency limitations and file SHA-256 checksums.
+
+JSON previews use approximate floating-point displays for decimal readings;
+the stored CSV and typed raw records retain exact numeric values. Artifact files
+are flushed, checked and atomically published before job completion. Polling a
+completed job verifies the manifest and checksums; missing/corrupt outputs return
+`503 dataset_artifact_unavailable`. A crash between publication and job completion
+can leave an unreferenced artifact, never a completed dataset result. Staging and
+orphan files are retained for backend maintenance after a crash, not auto-reused.
+Back up the full storage root with the backend stopped; metadata and artifacts
+must be restored together. No automatic deletion/retention policy is implemented.
+
+Application metadata uses SQLite schema version 1. Source secrets are resolved
+from current backend settings at execution and are never placed in job metadata,
+artifacts, previews or errors. Storage paths also stay out of responses.
+
+`POST /raw-datasets` assembly and `POST /cleaning-runs` are still proposed.
+The raw output can later be consumed by those procedures through immutable IDs;
+the browser should not upload its preview as cleaning input. SQLite demo success
+does not exercise this SQL Server extraction reader.
+
+### Extraction error codes
+
+The shared `{"error":{"code":"..."}}` envelope applies to submission/catalog
+errors: unknown connection/mapping/parameter/job (404), unapproved/incompatible
+mapping or changed revision content (409), invalid range/body (422), and
+unavailable storage/worker or full queue (503). See
+[the detailed API contract](../docs/API_ENDPOINTS.md) for exact codes.
+After acceptance, stable source/schema/value/timestamp/duplicate/limit/artifact
+failure codes appear in the HTTP 200 job response, with `result: null`.
+Raw driver exceptions, SQL text, credentials and request input values are omitted.
+
+### Test extraction with the local demo database
+
+SQLite extraction is supported only by the explicit development adapter for the
+version-1 synthetic fixture. It opens the existing file with `mode=ro`, enables
+query-only operation and checks the synthetic manifest and selected table/columns.
+It does not create the source database or support arbitrary SQLite plant schemas.
+Results report `engine: "sqlite"` and `synthetic: true`; SQL Server results report
+`engine: "sqlserver"` and `synthetic: false`.
+
+The committed [demo mapping](configs/demo-sensor-mapping.json) is approved only
+for `demo-source`. It uses workbook parameter aliases but explicitly binds the
+two anoxic `DO ` entries to the fixture's `DO` columns. Its `dbo` namespace maps
+to SQLite's main database, following the fixture metadata. The production mapping
+example remains unapproved. No real plant bindings are changed.
+
+To use a normal running backend, configure these backend-only settings and restart:
+
+```dotenv
+AO_MBR_SQLITE_DEMO_PROFILES__DEMO-SOURCE__PATH=.local/demo-source.sqlite3
+AO_MBR_EXTRACTION_MAPPINGS_FILE=backend/configs/demo-sensor-mapping.json
+```
+
+If the source file does not exist, create it first with `make -C backend demo-db`.
+Do not regenerate or overwrite an existing source just to run this test. Send
+[demo-extractions.http](http/demo-extractions.http), or run this isolated smoke
+test from `backend/` against the existing default fixture:
+
+```bash
+poetry run python -m scripts.demo_extraction_smoke
+```
+
+The smoke test starts a real HTTP server on an available loopback port, requests
+`A1_Qin` from `2026-04-01T00:00:00` through `2026-04-01T00:10:00`, polls the job,
+compares the preview/CSV with a direct read-only source query and checks that the
+source file checksum is unchanged. It then stops the server. It does not edit
+`.env`; outputs and the JSON report go under `.local/demo-extraction-smoke/`.
+The default fixture returns 10 rows (9 numeric, 1 NULL), includes both endpoints
+and preserves the missing 00:07 row. This verifies the SQLite path, not SQL Server
+driver, TLS, authentication or production data semantics.
 
 ## Commands
 
@@ -243,6 +420,21 @@ management uses pyenv. Commit dependency changes and the regenerated lockfile
 together. Dependency upgrades require rerunning these checks.
 
 ## Validation record
+
+Validated the local demo extraction on 2026-12-10: the isolated real HTTP smoke
+test returned 202 then completed with the expected 10 rows, matched source values
+and preserved the source checksum. `make -C backend check` passed with 91 tests,
+including SQLite NULL/gap/boundary behavior and rejection of non-demo files.
+
+Validated on 2026-12-10 for single-parameter extraction: `make -C backend check`
+passed lockfile consistency, Ruff lint/format, strict mypy and all 88 tests.
+Coverage includes HTTP submission through the SQL reader with a fake driver,
+exact decimal/NULL artifacts, checksums, repeated parameters, safe failures,
+limits, queue ownership and restart recovery. Local documentation links, JSON
+examples, `git diff --check` and generated-storage ignore rules passed.
+Live SQL Server extraction, native Windows operation and an installed editor's
+manual HTTP client were not exercised. No real plant mappings were approved.
+
 Validated on 2026-12-07 for the routing/error foundation: `make check` passed
 lockfile validation, Ruff lint/format, strict mypy and all 30 tests. A temporary
 loopback Uvicorn server with empty profiles served all 10 requests from the

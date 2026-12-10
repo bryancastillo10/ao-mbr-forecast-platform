@@ -34,7 +34,8 @@ The existing process-liveness probe has no storage dependency.
 
 ## First endpoint — test a configured connection
 
-Implemented in FastAPI. The other workbench routes in this plan are proposed.
+Implemented in FastAPI. The parameter catalog, single-parameter extraction and
+extraction job polling are also implemented. Other workbench routes remain proposed.
 
 The Data workspace calls `POST /api/v1/connections` when the user selects
 **Test connection**. For the first deployment, configure one named source
@@ -83,8 +84,9 @@ across engines. The SQLite adapter opens an existing file with `mode=ro`, checks
 the approved table and column, and never generates or writes it. Missing files
 return `503 database_unreachable`; invalid schema or missing source identifiers
 return `503 source_read_failed`. Empty source tables can pass for both engines.
-This is a connection probe only, not SQLite extraction or persistence support,
-and cannot establish SQL Server connectivity. The standalone `make demo-db`
+This route is a connection probe only and cannot establish SQL Server connectivity.
+SQLite synthetic extraction uses a separate development reader described below;
+database persistence is not implemented. The standalone `make demo-db`
 generator remains independent of server startup.
 
 | Module under `backend/src/` | Responsibility |
@@ -139,13 +141,15 @@ destinations. The source probe issues read operations only.
 
 ## Next endpoint — extract one configured parameter
 
-Planning baseline for backend issue #6 (M4), with data integration under #3
-(M2). This endpoint and the job/storage capabilities below are not implemented.
+Implemented for backend issue #6 (M4), with data integration under #3 (M2):
+parameter catalog, single-parameter submission, durable local jobs and immutable
+artifacts. Multi-parameter assembly and cleaning handoff remain proposed.
 The user selects a datetime range and calls the same endpoint once for each
 parameter needed for later cleaning. The frontend can inspect and retry each
 parameter independently and reuse completed datasets in subsequent procedures.
-The existing SQLite demo supports connection probing only; it is not yet an
-extraction adapter. SQL Server remains the first production extraction target.
+The SQLite demo supports extraction through an explicit read-only development
+adapter, with a separate approved synthetic mapping. SQL Server remains the
+first production extraction target.
 
 ### Parameter configuration
 
@@ -166,7 +170,7 @@ schema verification. Use workbook `A1_Q_air`/`A2_Q_air` aliases explicitly;
 compatibility with `Q_A1_air`/`Q_A2_air` exports requires a versioned adapter.
 Feature checkmarks and target colors do not change source extraction bindings.
 
-Proposed `GET /api/v1/parameters` requires `connection_id`, `mapping_id` and
+Implemented `GET /api/v1/parameters` requires `connection_id`, `mapping_id` and
 `mapping_revision` as query fields. Return HTTP 200 with the pinned revision/hash
 and an ordered `parameters` list containing `parameter_id`, `alias`, `description`
 and nullable `unit`. This catalog lets the frontend select approved parameters
@@ -177,7 +181,7 @@ bypass the catalog. SQL source schema validation occurs again at execution.
 
 ### Submission and polling
 
-Proposed `POST /api/v1/extractions` body:
+Implemented `POST /api/v1/extractions` body:
 
 ```json
 {
@@ -211,7 +215,7 @@ through UTC; a frontend locale change must not alter the selected range.
 
 Validate configuration, parameter membership, mapping compatibility and window
 limits before durably accepting work. Return `202 Accepted` only after committing the job and
-its pinned configuration, with a `Location` header and this proposed body:
+its pinned configuration, with a `Location` header and this body:
 
 ```json
 {
@@ -230,6 +234,7 @@ error and no result. A completed result contains:
 | --- | --- |
 | `dataset_id`, `contract_version`, `stage` | Immutable parameter dataset reference; stage is `raw` |
 | `connection_id`, `mapping_id`, `mapping_revision`, `mapping_hash` | Pinned source/mapping identity, without secrets |
+| `engine`, `synthetic` | `sqlserver`/false for production; `sqlite`/true for the local demo |
 | `parameter_id`, `alias`, `unit` | The requested measurement and nullable documented unit |
 | `requested_range` | Exact inclusive `start` and `end` echoed from the request |
 | `coverage` | `first_datetime`, `last_datetime`, `row_count`, `non_null_count`, `null_count` |
@@ -246,6 +251,10 @@ controlled. Cleaning consumes the full dataset reference, not preview rows.
 Do not expose storage paths or connection details. A failed or interrupted job
 has no consumable dataset result and exposes only a stable safe error code.
 Unknown job IDs return `404 job_not_found`.
+Malformed UUID job IDs use `422 invalid_request`. Polling a completed job checks
+the persisted artifacts; missing or corrupt files use `503 dataset_artifact_unavailable`.
+See [backend setup](../backend/README.md#single-parameter-extraction) for configuring
+the unapproved 30-sensor example mapping. No mapping is active by default.
 
 ### Repeated frontend requests and cleaning handoff
 
@@ -269,7 +278,7 @@ Unknown job IDs return `404 job_not_found`.
    valid wide dataset; it can go directly to cleaning if the rule's input and
    history requirements are satisfied.
 
-Proposed supporting `POST /api/v1/raw-datasets` body:
+Future supporting `POST /api/v1/raw-datasets` body (not implemented):
 
 ```json
 {
@@ -309,6 +318,25 @@ execution; a successful extraction alone does not establish cleaning eligibility
 
 ### Execution and data boundaries
 
+The current extraction implementation uses a single local thread, SQLite
+metadata/ownership lease and immutable CSV/JSONL/JSON artifacts. No external queue
+or scientific dependencies are required. Default limits are 31 days, 100,000 rows,
+50 MB, a 120-second processing deadline, ten-second query timeout, 20 preview rows
+and 100 pending jobs. Login is bounded to five seconds; deadline checks occur
+between blocking calls, so a running driver call can last until its own timeout.
+SQLite demo extraction is supported for the generated version-1 synthetic fixture
+only. The reader opens with `mode=ro`, validates the synthetic manifest/schema
+and uses exact microsecond-normalized local timestamps for inclusive filtering.
+The separate demo mapping explicitly adapts its anoxic `DO` columns and `dbo`
+namespace. Arbitrary SQLite plant databases and SQLite output writes remain out
+of scope. See [demo setup and smoke test](../backend/README.md#test-extraction-with-the-local-demo-database).
+
+Raw records preserve IDs and exact numeric/date/time text. JSON previews convert
+decimals to approximate floating-point displays; cleaning must use the stored
+exact-value artifact. Source quality-flag columns are not yet mapped; manifests
+explicitly record them as unconfigured. This does not certify quality or
+cleaning eligibility. Date/time precision above microseconds is rejected safely.
+
 - Add `features/extractions/` with handler, schemas, service, repository protocols
   and source adapter. Register through `routes/v1.py` and wire in `main.py`.
   Shared error handlers continue to own HTTP translation.
@@ -316,18 +344,20 @@ execution; a successful extraction alone does not establish cleaning eligibility
   coordinates source reads and immutable output publication. Source, job,
   mapping and artifact repositories have separate capabilities. Shared dataset
   contracts must not depend on FastAPI, SQL drivers or plant identifiers.
-- Run extraction outside the HTTP request lifecycle with bounded local worker
-  concurrency. Persist `queued -> running -> completed | failed | interrupted`.
-  Specify job claiming and restart reconciliation before implementation; an
-  untracked FastAPI background task is insufficient for this durable contract.
+- Extraction runs outside the HTTP request lifecycle with one active local job.
+  Persist `queued -> running -> completed | failed | interrupted`. A separate
+  SQLite exclusive ownership lease prevents a second app process from claiming
+  or reconciling the active worker's jobs. Only after acquiring ownership does
+  restart recovery mark abandoned running jobs interrupted and resume queued jobs.
 - Open a new short-lived source connection per execution. Discover/validate the
   selected parameter's schema, table, value/record-ID/date/time columns. Quote
   identifiers safely, parameterize range values, stream bounded batches, and
   close resources on every path.
   Configure query timeout, total duration, row/byte limits and preview limits on
   the backend. Exceeding a limit fails the job without publishing truncated data.
-- Preserve `DATA_ID`, original date/time fields, raw values and source quality
-  flags in the raw artifact/provenance alongside the wide dataset. Assemble
+- Preserve `DATA_ID`, original date/time fields, raw values and source-NULL
+  provenance alongside the wide dataset. Additional source quality-flag mappings
+  remain future work. Assemble
   `datetime` from `DATA_DATE` and `DATA_TIME`. Keep A1/A2 separate and apply no
   filling, rounding, resampling, averaging or unit conversion in the first slice.
 - Store one parameter in timestamp order without creating a synthetic time grid.
@@ -346,44 +376,34 @@ execution; a successful extraction alone does not establish cleaning eligibility
   cleaning or forecasting eligibility. Repeated submissions create distinct jobs
   and dataset versions; extraction idempotency is deferred.
 
-### Proposed errors and implementation sequence
+### Implemented errors and verification
 
-Keep the shared `{"error":{"code":"..."}}` HTTP envelope. Proposed submission
+Keep the shared `{"error":{"code":"..."}}` HTTP envelope. Submission
 errors are `422 invalid_request` (including reversed ranges),
 `404 connection_profile_not_found`, `mapping_revision_not_found` or
 `parameter_not_found`,
-`409 mapping_not_approved` or `mapping_connection_mismatch`,
-`422 extraction_range_limit_exceeded`, and `503 job_storage_unavailable`.
-Reject a probe-only engine with `422 extraction_engine_unsupported`.
+`409 mapping_not_approved`, `mapping_connection_mismatch` or `mapping_revision_conflict`,
+`422 extraction_range_limit_exceeded`, and `503 job_storage_unavailable`,
+`extraction_worker_unavailable` or `extraction_queue_full`.
 After acceptance, source/driver errors appear as safe job failure codes;
-polling a failed job still returns HTTP 200. Add codes for invalid source schema,
-invalid timestamps, duplicate timestamps, resource limits and artifact failures
-when defining the executable schemas. Never return raw driver exception text.
+polling a failed job still returns HTTP 200. Worker codes include
+`source_schema_invalid`, `source_timestamp_invalid`, `source_value_invalid`,
+`duplicate_timestamps`, `no_source_data`, `extraction_resource_limit_exceeded`,
+`artifact_write_failed`, `connection_configuration_changed` and `internal_error`.
+Recovery uses `extraction_interrupted`. Never return raw driver exception text.
 
-1. Define versioned mapping and dataset/job contracts. Resolve source timestamp
-   types/precision and timezone evidence, duplicate/alignment policy, limits and
-   source consistency semantics. The demo registry is a compatibility reference,
-   not an approved production mapping; retain its documented alias differences.
-   Build a backend-controlled catalog from the documented 30 measurements; do
-   not make production extraction depend on the sibling workbook at runtime.
-2. Select and validate metadata persistence, artifact format and local worker
-   claiming/recovery. SQLite metadata and Parquet/JSON remain proposals in
-   [TECH_STACK.md](TECH_STACK.md), not dependencies already selected by this plan.
-3. Implement the single-parameter SQL Server reader behind protocols, then durable
-   submission/polling and the catalog route. Add immutable dataset assembly for
-   the multi-parameter cleaning handoff. A demo extraction adapter
-   can follow explicitly for offline integration; do not disguise it as SQL Server.
-4. Verify strict HTTP validation, safe errors, pinned revisions, exact inclusive
-   boundaries and timestamp precision, NULL versus absent readings, aliases/units,
-   A1/A2 separation, duplicates, empty/partial ranges, limits and resource cleanup.
-   Test artifact round trips/checksums, publication failures and job recovery.
-   Exercise repeated parameter requests over the same range, independent retries,
-   and assembly with different actual coverage, missing rows, duplicate parameters,
-   failed parents, incompatible revisions/ranges and preserved parent lineage.
-5. Run `make -C backend check`, add manual `.http` examples, and update implemented
-   contracts. Separately compare an unchanged small SQL Server range with the
-   sibling extractor's counts, bounds and values. Fake-driver/demo tests cannot
-   establish live SQL Server acceptance.
+Tests cover request/catalog/error contracts, exact inclusive query parameters,
+precision rejection, source NULLs, decimal artifact round trips, A1/A2 separation,
+duplicate/empty/invalid data, limits, source resource cleanup, publication/corruption
+failures, queued restart, interrupted recovery, immutable mapping revisions and
+exclusive worker ownership. Run `make -C backend check`; manual examples are in
+`backend/http/extractions.http`. A separate live SQL Server acceptance check must
+compare an unchanged small range with the sibling extractor's counts, bounds and
+values. Fake-driver and synthetic tests cannot establish live SQL Server acceptance.
+
+Future assembly tests must cover different actual coverage, absent rows,
+duplicate parameters, failed parents, incompatible revisions/ranges and preserved
+parent lineage before enabling `POST /raw-datasets` and cleaning.
 
 Cleaning, derived-table saves, ML, frontend changes and sibling-repository edits
 remain outside this extraction implementation slice. Domain-dependent choices

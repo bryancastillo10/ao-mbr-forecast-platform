@@ -25,13 +25,13 @@ These values are illustrative.
 
 ## What each stage passes forward
 
-The proposed extraction API reads one configured parameter per request using an
+The implemented extraction API reads one configured parameter per request using an
 inclusive local datetime range. Its immutable raw dataset is a wide table with
 `datetime` and that parameter's alias, plus source record lineage, mapping revision,
 requested/actual coverage and quality metadata. The frontend repeats the request
 for other parameters without supplying source SQL or bindings.
 
-For multi-parameter cleaning, the backend assembles explicitly selected parameter
+For future multi-parameter cleaning, the proposed backend assembly combines selected parameter
 datasets with the same connection, mapping revision, extraction policy and
 requested range. Use the sorted union of exact timestamps and preserve parameter
 order; distinguish source NULL readings from absent source rows through masks.
@@ -39,7 +39,10 @@ Retain every parent ID/checksum and extraction time. Assembly does not fill,
 resample, requery or combine section measurements. Source reads performed at
 different times do not establish one shared database snapshot.
 See [the extraction API plan](API_ENDPOINTS.md#next-endpoint--extract-one-configured-parameter)
-for submission, polling and cleaning handoff. These contracts remain proposed.
+for implemented submission/polling and the proposed cleaning handoff. Raw artifacts
+currently use exact-value CSV, typed raw-record JSONL and a checksum manifest.
+Source NULL provenance is preserved; additional source quality flags are not yet
+configured. JSON decimal previews are approximate and must not replace artifacts.
 
 | Stage | Output |
 | --- | --- |

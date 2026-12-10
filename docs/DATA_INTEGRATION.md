@@ -15,10 +15,10 @@ The other computer's database has not been reverified during this planning task.
 2. **Identify:** load the existing sensor configuration and workbook aliases,
    then verify the required tables, columns and timestamps.
 3. **Extract:** the user selects a date range; the backend reads the measurements
-   using the previous workflow's inclusive range behavior. The proposed API
+   using the previous workflow's inclusive range behavior. The implemented API
    accepts one approved parameter alias per request, so the frontend can reuse
    the same range for each selected measurement and retry failures independently.
-   Assemble completed parameter datasets on the backend before multi-parameter
+   Backend assembly of completed parameter datasets is proposed before multi-parameter
    cleaning; retain parent lineage and distinguish source NULLs from absent rows.
    See [the endpoint plan](API_ENDPOINTS.md#next-endpoint--extract-one-configured-parameter).
 4. **Clean:** apply the supplied Word-document procedure as upstream Stage A,
