@@ -83,6 +83,35 @@ See the [endpoint contract](../docs/API_ENDPOINTS.md).
 
 ## Structure and boundaries
 
+### SQLite demo connection test
+
+To use `demo-source` in `http/connections.http`, generate the file with
+`make demo-db` and add this to your local `backend/.env`:
+
+```dotenv
+AO_MBR_SQLITE_DEMO_PROFILES__DEMO-SOURCE__PATH=.local/demo-source.sqlite3
+```
+
+Restart the backend, then send the **named profile** request:
+
+```json
+{"connection_id":"demo-source"}
+```
+
+The relative path resolves from the repository root. Defaults probe table
+`T02_0506A_SCADA`, column `A1_Qinto`; optional `SOURCE_TABLE`/`SOURCE_COLUMN`
+profile settings override these validated identifiers. Requests cannot supply
+paths or SQL. The adapter opens an existing SQLite file in read-only mode and
+does not generate it or write data. A missing file returns `database_unreachable`;
+an unreadable schema/table/column returns `source_read_failed`.
+
+Success includes `"engine":"sqlite"` (SQL Server success includes
+`"engine":"sqlserver"`). This tests local file access and one source read,
+not SQL Server connectivity or data extraction. The generator remains a separate
+Make command. To make `{}` select the demo too, set
+`AO_MBR_DEFAULT_CONNECTION_ID=demo-source`; otherwise it still selects `plant-source`.
+Each profile ID must be unique across SQL Server and SQLite configuration.
+
 ```text
 src/
   main.py                      # App factory, dependencies and middleware
@@ -163,6 +192,31 @@ Extraction, shared domain/data contracts, persistence and cleaning/ML services
 remain future work. See [architecture](../docs/ARCHITECTURE.md).
 
 ## Commands
+
+Generate an offline synthetic source database with `make -C backend demo-db`
+from the repository root (or `make demo-db` from `backend/`). This standalone
+feature does not start or connect to the server. It creates the gitignored
+`.local/demo-source.sqlite3` with nine minimal source tables, 30 sensor mappings,
+and a synthetic-data manifest. Existing output files are refused.
+
+Use `make demo-db DEMO_ARGS='--help'` from `backend/` for output path, seed,
+start/end and interval options. Defaults are seed 17 and an inclusive naive-local
+range of 2026-04-01 through 2026-04-02 at one minute intervals. Sample gaps and
+NULLs are intentional; numeric values are arbitrary test values. To regenerate,
+close readers and manually remove only the disposable demo file and its sidecars,
+or select another output under `.local/`.
+
+Mappings snapshot the sibling `config/sensors.py`, not verified plant DDL.
+The fixture follows its `DO` columns rather than the workbook's trailing-space
+`DO ` entries, and its `Q_A1_air`/`Q_A2_air` aliases rather than workbook aliases
+`A1_Q_air`/`A2_Q_air`. SQLite uses INTEGER IDs, ISO text dates/times and nullable
+REAL readings; `dbo` is recorded in mapping metadata. A1/A2 remain separate.
+This file does not validate SQL Server driver, login, TLS or permissions, and
+SQL Server connectivity still needs separate verification. Read-only inspection from `backend/`:
+
+```bash
+poetry run python -m sqlite3 'file:../.local/demo-source.sqlite3?mode=ro' 'SELECT * FROM demo_metadata;'
+```
 
 Run from `backend/`:
 

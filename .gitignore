@@ -224,3 +224,6 @@ __marimo__/
 
 # Local reference document; the reviewed service guide is maintained in Markdown.
 /data cleaning principle for SSMS.docx
+
+# Generated local demo databases, including SQLite journal/WAL sidecars.
+/.local/

@@ -1,5 +1,14 @@
+from dataclasses import dataclass
+from typing import Literal
+
 from src.features.connections.errors import ConnectionErrorCode, ConnectionProbeError
 from src.features.connections.interfaces import ProfileRepository, SourceProbeRepository
+
+
+@dataclass(frozen=True)
+class ConnectionResult:
+    connection_id: str
+    engine: Literal["sqlserver", "sqlite"]
 
 
 class ConnectionService:
@@ -13,7 +22,7 @@ class ConnectionService:
         self.probe = probe
         self.default_connection_id = default_connection_id
 
-    def test_connection(self, connection_id: str | None) -> str:
+    def test_connection(self, connection_id: str | None) -> ConnectionResult:
         profile_id = connection_id or self.default_connection_id
         profile = self.profiles.get(profile_id)
         if profile is None:
@@ -24,4 +33,4 @@ class ConnectionService:
             )
             raise ConnectionProbeError(code)
         self.probe.check_source(profile)
-        return profile_id
+        return ConnectionResult(profile_id, profile.engine)

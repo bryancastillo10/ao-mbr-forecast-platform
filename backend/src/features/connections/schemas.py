@@ -18,5 +18,6 @@ class ConnectionChecks(BaseModel):
 
 class ConnectionResponse(BaseModel):
     connection_id: str
+    engine: Literal["sqlserver", "sqlite"]
     status: Literal["connected"] = "connected"
     checks: ConnectionChecks

@@ -43,6 +43,7 @@ def test_connection_probe(
         assert response.status_code == 200
         assert response.json() == {
             "connection_id": "plant-source",
+            "engine": "sqlserver",
             "status": "connected",
             "checks": {"database_access": "passed", "source_read": "passed"},
         }
