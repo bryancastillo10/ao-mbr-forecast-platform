@@ -5,7 +5,9 @@
 | Method and path (relative to `/api/v1`)      | Request                                                                                                           | Result                                                                                                                                                           |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /connections`                          | Backend-configured `connection_id`. Omit it to use the default profile.                                           | Test connectivity and required source-read permissions. Return the profile ID and check results. |
-| `POST /extractions`                          | `connection_id`, approved plant-mapping revision, inclusive local start and end                                   | Queue extraction. Return a raw dataset ID, coverage, quality summary and a small preview through the job result.                                                 |
+| `GET /parameters`                            | `connection_id`, `mapping_id`, `mapping_revision` query fields | List configured parameter IDs, aliases, descriptions and units for extraction. |
+| `POST /extractions`                          | `connection_id`, approved mapping revision, one `parameter_id`, inclusive local start and end | Queue one parameter extraction. Return its immutable raw dataset ID, coverage, quality summary and bounded preview through the job result. |
+| `POST /raw-datasets`                         | Completed parameter `dataset_ids` in the desired column order | Queue assembly of a raw wide dataset for cleaning; preserve parent datasets and lineage. |
 | `POST /cleaning-runs`                        | Raw `dataset_id` and approved cleaning-rule revision                                                              | Queue cleaning. Return a cleaned dataset ID, small preview, changes, mask summary and forecasting eligibility.                                                   |
 | `POST /splits`                               | Cleaned `dataset_id`, task, date range, horizon, forecast frequency, lookback and chronological split percentages | Validate and record a split. Return a `split_id`, actual boundaries and usable counts after exclusions, or actionable validation errors.                         |
 | `POST /experiments`                          | `split_id`, algorithms and settings, seed and validation ranking metric                                           | Queue training and evaluation. Return the experiment ID, candidate model IDs, metrics, coverage, recommendation and a bounded observed-versus-predicted preview. |
@@ -135,12 +137,43 @@ destinations. The source probe issues read operations only.
   verifies driver compatibility, access to the configured database, and
   source-read permission with the test identity.
 
-## Next endpoint — extract a raw dataset
+## Next endpoint — extract one configured parameter
 
 Planning baseline for backend issue #6 (M4), with data integration under #3
 (M2). This endpoint and the job/storage capabilities below are not implemented.
+The user selects a datetime range and calls the same endpoint once for each
+parameter needed for later cleaning. The frontend can inspect and retry each
+parameter independently and reuse completed datasets in subsequent procedures.
 The existing SQLite demo supports connection probing only; it is not yet an
 extraction adapter. SQL Server remains the first production extraction target.
+
+### Parameter configuration
+
+Use the 30 sensor records in
+[SENSOR_TRAINING_STRATEGY.md](SENSOR_TRAINING_STRATEGY.md) as the mapping baseline.
+For this profile, `parameter_id` is the exact, case-sensitive preferred alias,
+such as `A1_Qin`, `A1_A_DO` or `Eff_NH4_N`. It identifies one measurement,
+including its section, rather than a generic name such as `DO` shared by sensors.
+Parameter IDs are scoped to a pinned mapping revision and connection.
+
+The backend mapping holds schema/table/column bindings, timestamp and record-ID
+fields, full tag, description, unit and domain identity. For example, `A1_Qin`
+resolves to table `T02_0506A_SCADA`, column `A1_Qinto`, unit `m3/hour`.
+The workbook does not establish the SQL schema or timestamp types; validate
+these against the installation before approving the mapping. Preserve blank pH
+units as `null`, and resolve the exact trailing-space `DO ` identifiers through
+schema verification. Use workbook `A1_Q_air`/`A2_Q_air` aliases explicitly;
+compatibility with `Q_A1_air`/`Q_A2_air` exports requires a versioned adapter.
+Feature checkmarks and target colors do not change source extraction bindings.
+
+Proposed `GET /api/v1/parameters` requires `connection_id`, `mapping_id` and
+`mapping_revision` as query fields. Return HTTP 200 with the pinned revision/hash
+and an ordered `parameters` list containing `parameter_id`, `alias`, `description`
+and nullable `unit`. This catalog lets the frontend select approved parameters
+without embedding SQL bindings or parsing Markdown at runtime. Unknown profiles
+or revisions return the same 404 codes as submission; unapproved/incompatible
+mappings use the same 409 codes. Backend validation must also apply when callers
+bypass the catalog. SQL source schema validation occurs again at execution.
 
 ### Submission and polling
 
@@ -151,13 +184,15 @@ Proposed `POST /api/v1/extractions` body:
   "connection_id": "plant-source",
   "mapping_id": "plant-sensors",
   "mapping_revision": "1",
+  "parameter_id": "A1_Qin",
   "start": "2026-04-01T00:00:00",
   "end": "2026-04-02T00:00:00"
 }
 ```
 
-All five fields are required; reject extra fields. IDs resolve backend-controlled
-configuration. No SQL, identifiers, credentials, file paths, conversion rules or
+All six fields are required; reject extra fields and parameter lists. One request
+extracts one parameter. IDs resolve backend-controlled configuration. No SQL,
+source identifiers, credentials, file paths, conversion rules or
 ad hoc joins are accepted from the browser. The mapping revision must already
 be reviewed, immutable and compatible with the selected connection.
 
@@ -168,9 +203,14 @@ Minute-range behavior remains a separate policy requiring an explicit contract.
 Record the profile's evidenced timezone description, or mark it unspecified;
 never infer it from the server/browser timezone. Reject ambiguous source time
 representations rather than guessing how to convert them.
+Require an explicit time through seconds; date-only inputs are invalid. Preserve
+supported fractional-second precision and reject unsupported precision rather
+than rounding. A range whose start equals its end requests that exact instant.
+The frontend sends local datetime strings without adding `Z` or converting them
+through UTC; a frontend locale change must not alter the selected range.
 
-Validate configuration, mapping compatibility and configured window limits before
-durably accepting work. Return `202 Accepted` only after committing the job and
+Validate configuration, parameter membership, mapping compatibility and window
+limits before durably accepting work. Return `202 Accepted` only after committing the job and
 its pinned configuration, with a `Location` header and this proposed body:
 
 ```json
@@ -182,13 +222,90 @@ its pinned configuration, with a `Location` header and this proposed body:
 ```
 
 `GET /api/v1/jobs/{job_id}` returns `job_id`, `kind: "extraction"`, `status`
-and a nullable `result`/`error`. A completed result contains `dataset_id`,
-contract version, pinned mapping revision/hash, requested range, actual first/last
-timestamps, per-alias coverage, quality counts and a bounded wide-table preview.
-Include ordered alias/unit metadata; use JSON `null` for missing readings.
+and nullable `result`/`error`. Queued/running jobs have both fields null;
+completed jobs have a result and no error; failed/interrupted jobs have a safe
+error and no result. A completed result contains:
+
+| Field | Meaning |
+| --- | --- |
+| `dataset_id`, `contract_version`, `stage` | Immutable parameter dataset reference; stage is `raw` |
+| `connection_id`, `mapping_id`, `mapping_revision`, `mapping_hash` | Pinned source/mapping identity, without secrets |
+| `parameter_id`, `alias`, `unit` | The requested measurement and nullable documented unit |
+| `requested_range` | Exact inclusive `start` and `end` echoed from the request |
+| `coverage` | `first_datetime`, `last_datetime`, `row_count`, `non_null_count`, `null_count` |
+| `quality_summary` | Observed/null/source-flag counts; no invented cleaning classifications |
+| `preview` | Bounded `columns` and `rows`, plus `limit` and `truncated` |
+
+The stored wide table has `datetime` plus just the requested alias. For `A1_Qin`,
+preview columns are `["datetime", "A1_Qin"]`; rows use those names and JSON
+`null` for a source NULL. Counts cover the full artifact, never just the preview.
+Do not infer missing expected samples or a coverage percentage without an
+evidenced sampling cadence. `truncated` describes the preview only; extraction
+must not silently truncate its persisted dataset. Preview limits are backend
+controlled. Cleaning consumes the full dataset reference, not preview rows.
 Do not expose storage paths or connection details. A failed or interrupted job
 has no consumable dataset result and exposes only a stable safe error code.
 Unknown job IDs return `404 job_not_found`.
+
+### Repeated frontend requests and cleaning handoff
+
+1. Select one connection, mapping revision and datetime range, then choose
+   parameters from the catalog. Pin those settings for the preparation session.
+2. For each selected parameter, submit the same range to `POST /extractions`,
+   changing only `parameter_id`. For example, request `A1_Qin`, then
+   `A1_COD_in`, then `A1_A_DO`. Use bounded frontend concurrency rather than
+   submitting every available sensor simultaneously without limits.
+3. Track each job and its resulting dataset separately. Reuse an existing
+   completed dataset ID when the user chooses that frozen result again. A new
+   POST creates a new extraction; it is not an automatic cache lookup. Key UI
+   state by connection, mapping revision, parameter and exact range. When a
+   selection changes, disregard stale responses for the earlier selection.
+4. Show failures and actual coverage per parameter. Retrying one failed request
+   does not discard the successful datasets. A cancelled browser request does
+   not imply that the backend job was cancelled.
+5. Submit the explicitly selected completed dataset IDs for backend assembly,
+   then use the resulting raw `dataset_id` in `POST /cleaning-runs` with the
+   reviewed cleaning-rule revision. A single-parameter dataset is already a
+   valid wide dataset; it can go directly to cleaning if the rule's input and
+   history requirements are satisfied.
+
+Proposed supporting `POST /api/v1/raw-datasets` body:
+
+```json
+{
+  "dataset_ids": ["raw-a1-qin-id", "raw-a1-cod-id", "raw-a1-anoxic-do-id"]
+}
+```
+
+Require a nonempty, bounded list of unique completed raw dataset IDs, each
+containing one distinct parameter. Reject extra fields. All parents must have
+the same connection, mapping revision/hash, extraction policy and requested
+range; actual source coverage may differ. Reject mixed ranges instead of
+silently intersecting, expanding or cropping them. Duplicate parameters are
+ambiguous even when their dataset IDs differ, so reject them.
+
+Return the shared `202` job envelope with a `Location` header; polling uses
+`kind: "raw_dataset_assembly"`. On completion, the result includes a new raw
+`dataset_id`, ordered parent IDs/checksums, pinned source/range metadata,
+ordered aliases/units, row count, per-parameter coverage/quality and bounded
+preview. Assemble on the sorted union of exact timestamps. Preserve the
+caller-specified parameter order, distinguish source NULLs from absent rows
+through masks, and keep original parameter artifacts and record IDs intact.
+No database requery, filling, resampling or cleaning occurs during assembly.
+
+Only explicitly submitted completed parents participate; assembly cannot
+silently omit a selected parameter whose extraction failed. Proposed errors are
+`404 dataset_not_found`, `409 dataset_not_ready`, `409 dataset_stage_invalid`,
+`409 dataset_inputs_incompatible` and `409 duplicate_parameter`; malformed
+lists use `422 invalid_request`. Publication failures appear as safe job errors.
+
+Repeated extractions may observe source changes even with identical ranges.
+Record each parent's extraction time and consistency limitations; the assembled
+dataset does not claim a common database snapshot. Additional history needed
+by cleaning, such as previous-day statistics, needs separately identified context
+datasets under the cleaning contract. Never silently extend the user's output
+range. The cleaning service validates context and required co-measurements before
+execution; a successful extraction alone does not establish cleaning eligibility.
 
 ### Execution and data boundaries
 
@@ -203,19 +320,20 @@ Unknown job IDs return `404 job_not_found`.
   concurrency. Persist `queued -> running -> completed | failed | interrupted`.
   Specify job claiming and restart reconciliation before implementation; an
   untracked FastAPI background task is insufficient for this durable contract.
-- Open a new short-lived source connection per execution. Discover/validate all
-  mapped schema, table and column identifiers, quote them safely, parameterize
-  range values, stream bounded batches, and close resources on every path.
+- Open a new short-lived source connection per execution. Discover/validate the
+  selected parameter's schema, table, value/record-ID/date/time columns. Quote
+  identifiers safely, parameterize range values, stream bounded batches, and
+  close resources on every path.
   Configure query timeout, total duration, row/byte limits and preview limits on
   the backend. Exceeding a limit fails the job without publishing truncated data.
 - Preserve `DATA_ID`, original date/time fields, raw values and source quality
   flags in the raw artifact/provenance alongside the wide dataset. Assemble
   `datetime` from `DATA_DATE` and `DATA_TIME`. Keep A1/A2 separate and apply no
   filling, rounding, resampling, averaging or unit conversion in the first slice.
-- Proposed wide-table policy: sorted union of exact source timestamps, with
-  missing readings distinguished from an absent source row through quality
-  metadata. Reject duplicate timestamps within a mapped source until a reviewed,
-  versioned resolution policy exists. Preserve failed-read diagnostics safely;
+- Store one parameter in timestamp order without creating a synthetic time grid.
+  Assembly uses the union policy above, with source NULLs distinguished from
+  absent source rows. Reject duplicate timestamps for the parameter until a
+  reviewed, versioned resolution policy exists. Preserve failed-read diagnostics safely;
   never silently skip malformed timestamps or missing mapped columns.
 - Publish artifacts and manifest with checksums before marking the job completed.
   Record connection ID/engine, mapping/policy versions, source record lineage,
@@ -223,7 +341,7 @@ Unknown job IDs return `404 job_not_found`.
   A frozen artifact is reproducible input; rerunning a query is not guaranteed
   to reproduce mutable source tables. Record source consistency guarantees and
   limitations without claiming a cross-table snapshot that was not established.
-- Empty ranges produce a proposed `no_source_data` failure. A partially populated
+- Ranges with no source rows produce a proposed `no_source_data` failure. A partially populated
   range may complete with explicit per-alias coverage; it does not certify
   cleaning or forecasting eligibility. Repeated submissions create distinct jobs
   and dataset versions; extraction idempotency is deferred.
@@ -232,7 +350,8 @@ Unknown job IDs return `404 job_not_found`.
 
 Keep the shared `{"error":{"code":"..."}}` HTTP envelope. Proposed submission
 errors are `422 invalid_request` (including reversed ranges),
-`404 connection_profile_not_found` or `mapping_revision_not_found`,
+`404 connection_profile_not_found`, `mapping_revision_not_found` or
+`parameter_not_found`,
 `409 mapping_not_approved` or `mapping_connection_mismatch`,
 `422 extraction_range_limit_exceeded`, and `503 job_storage_unavailable`.
 Reject a probe-only engine with `422 extraction_engine_unsupported`.
@@ -245,16 +364,22 @@ when defining the executable schemas. Never return raw driver exception text.
    types/precision and timezone evidence, duplicate/alignment policy, limits and
    source consistency semantics. The demo registry is a compatibility reference,
    not an approved production mapping; retain its documented alias differences.
+   Build a backend-controlled catalog from the documented 30 measurements; do
+   not make production extraction depend on the sibling workbook at runtime.
 2. Select and validate metadata persistence, artifact format and local worker
    claiming/recovery. SQLite metadata and Parquet/JSON remain proposals in
    [TECH_STACK.md](TECH_STACK.md), not dependencies already selected by this plan.
-3. Implement the SQL Server reader and pure wide-table assembly behind protocols,
-   then durable orchestration, submission and polling. A demo extraction adapter
+3. Implement the single-parameter SQL Server reader behind protocols, then durable
+   submission/polling and the catalog route. Add immutable dataset assembly for
+   the multi-parameter cleaning handoff. A demo extraction adapter
    can follow explicitly for offline integration; do not disguise it as SQL Server.
 4. Verify strict HTTP validation, safe errors, pinned revisions, exact inclusive
    boundaries and timestamp precision, NULL versus absent readings, aliases/units,
    A1/A2 separation, duplicates, empty/partial ranges, limits and resource cleanup.
    Test artifact round trips/checksums, publication failures and job recovery.
+   Exercise repeated parameter requests over the same range, independent retries,
+   and assembly with different actual coverage, missing rows, duplicate parameters,
+   failed parents, incompatible revisions/ranges and preserved parent lineage.
 5. Run `make -C backend check`, add manual `.http` examples, and update implemented
    contracts. Separately compare an unchanged small SQL Server range with the
    sibling extractor's counts, bounds and values. Fake-driver/demo tests cannot
