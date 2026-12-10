@@ -1,0 +1,51 @@
+@baseUrl = http://127.0.0.1:8000
+@connectionId = plant-source
+@mappingId = plant-sensors
+@mappingRevision = 1
+@jobId = 00000000-0000-0000-0000-000000000000
+
+### Approved parameter catalog (200 after backend mapping setup)
+GET {{baseUrl}}/api/v1/parameters?connection_id={{connectionId}}&mapping_id={{mappingId}}&mapping_revision={{mappingRevision}}
+
+### Extract one parameter over an exact inclusive local range (202)
+# Copy the returned job_id into @jobId and poll below.
+POST {{baseUrl}}/api/v1/extractions
+Content-Type: application/json
+
+{
+  "connection_id": "{{connectionId}}",
+  "mapping_id": "{{mappingId}}",
+  "mapping_revision": "{{mappingRevision}}",
+  "parameter_id": "A1_Qin",
+  "start": "2026-04-01T00:00:00",
+  "end": "2026-04-02T00:00:00"
+}
+
+### Reuse the range for a second parameter (independent 202 job)
+POST {{baseUrl}}/api/v1/extractions
+Content-Type: application/json
+
+{
+  "connection_id": "{{connectionId}}",
+  "mapping_id": "{{mappingId}}",
+  "mapping_revision": "{{mappingRevision}}",
+  "parameter_id": "A1_COD_in",
+  "start": "2026-04-01T00:00:00",
+  "end": "2026-04-02T00:00:00"
+}
+
+### Poll status/result (200); placeholder ID above returns 404 job_not_found
+GET {{baseUrl}}/api/v1/jobs/{{jobId}}
+
+### Date-only range is invalid (422 invalid_request)
+POST {{baseUrl}}/api/v1/extractions
+Content-Type: application/json
+
+{
+  "connection_id": "{{connectionId}}",
+  "mapping_id": "{{mappingId}}",
+  "mapping_revision": "{{mappingRevision}}",
+  "parameter_id": "A1_Qin",
+  "start": "2026-04-01",
+  "end": "2026-04-02"
+}

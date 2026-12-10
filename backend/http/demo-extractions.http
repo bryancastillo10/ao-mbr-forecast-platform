@@ -1,0 +1,24 @@
+@baseUrl = http://127.0.0.1:8000
+@jobId = 00000000-0000-0000-0000-000000000000
+
+### Synthetic parameter catalog (requires demo backend settings)
+GET {{baseUrl}}/api/v1/parameters?connection_id=demo-source&mapping_id=demo-sensors&mapping_revision=1
+
+### Extract one synthetic parameter (202)
+# Expected default-fixture result: 10 rows, 9 numeric and 1 NULL.
+# Both endpoints included; the deliberately missing 00:07 row remains absent.
+POST {{baseUrl}}/api/v1/extractions
+Content-Type: application/json
+
+{
+  "connection_id": "demo-source",
+  "mapping_id": "demo-sensors",
+  "mapping_revision": "1",
+  "parameter_id": "A1_Qin",
+  "start": "2026-04-01T00:00:00",
+  "end": "2026-04-01T00:10:00"
+}
+
+### Replace @jobId with the returned ID, then poll (200)
+# Result must have engine: sqlite and synthetic: true.
+GET {{baseUrl}}/api/v1/jobs/{{jobId}}
