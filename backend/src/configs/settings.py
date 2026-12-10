@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, SecretStr, StringConstraints, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from src.features.extractions.models import Limits
+
 SqlIdentifier = Annotated[
     str, StringConstraints(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 ]
@@ -48,6 +50,9 @@ class Settings(BaseSettings):
     default_connection_id: str = "plant-source"
     sql_server_profiles: dict[str, SqlServerProfile] = Field(default_factory=dict)
     sqlite_demo_profiles: dict[str, SqliteDemoProfile] = Field(default_factory=dict)
+    extraction_mappings_file: Path | None = None
+    extraction_root: Path = Path(".local/extractions")
+    extraction_limits: Limits = Field(default_factory=Limits)
 
     @model_validator(mode="after")
     def unique_profile_ids(self) -> Settings:

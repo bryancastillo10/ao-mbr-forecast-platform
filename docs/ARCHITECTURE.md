@@ -172,7 +172,8 @@ backend/
     features/
       health/                # implemented process liveness
       connections/           # implemented SQL Server connection test
-      # Future features: data identification, extraction, orchestration,
+      extractions/           # parameter catalog, SQL reader and durable local jobs
+      # Future features: broader data identification/orchestration,
       # dataset persistence, experiments and predictions.
     utils/                   # reusable domain-independent helpers
   http/                      # manual API request examples
@@ -187,7 +188,8 @@ tests/                       # proposed cross-service integration checks
 docs/
 ```
 
-The backend `src/` structure is implemented for health and connections; see the
+The backend `src/` structure is implemented for health, connections and
+single-parameter extraction with local job/artifact storage; see the
 [backend README](../backend/README.md#structure-and-boundaries). Other modules
 and services in this outline remain proposed. Shared contracts must not
 turn into hidden shared mutable state between services.

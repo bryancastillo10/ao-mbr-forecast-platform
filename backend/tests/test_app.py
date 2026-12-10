@@ -46,10 +46,19 @@ def test_environment_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_central_routes_and_shared_error_schema() -> None:
     with TestClient(init_app(IsolatedSettings())) as client:
         schema = client.get("/openapi.json").json()
-        assert set(schema["paths"]) == {"/health", "/api/v1/connections"}
+        assert set(schema["paths"]) == {
+            "/health",
+            "/api/v1/connections",
+            "/api/v1/parameters",
+            "/api/v1/extractions",
+            "/api/v1/jobs/{job_id}",
+        }
         for path, method, statuses in [
             ("/health", "get", (405, 500)),
             ("/api/v1/connections", "post", (404, 405, 422, 500, 503)),
+            ("/api/v1/extractions", "post", (404, 405, 409, 422, 500, 503)),
+            ("/api/v1/parameters", "get", (404, 405, 409, 422, 500, 503)),
+            ("/api/v1/jobs/{job_id}", "get", (404, 405, 422, 500, 503)),
         ]:
             for status in statuses:
                 response = schema["paths"][path][method]["responses"][str(status)]

@@ -98,6 +98,22 @@ Keep user-facing strings in translation catalogs and preserve canonical paramete
 IDs across languages. Normalize locale input such as `zh-tw` to `zh-TW` at the
 application boundary.
 
+## Extraction implementation decisions
+
+Single-parameter extraction uses Python's standard-library SQLite for version-1
+job metadata and mapping-revision hashes, with a separate SQLite ownership lease
+and one local worker thread. Source I/O runs outside the request lifecycle;
+restart reconciliation requires exclusive worker ownership. This narrowly adopts
+local metadata persistence for extraction, without settling other services'
+storage or transport.
+
+Artifacts use immutable exact-value CSV, typed raw-record JSONL and JSON manifests
+with SHA-256 checksums. This avoids adding scientific/Parquet dependencies to the
+backend and preserves raw numeric text and local microsecond timestamps. JSON
+previews are approximate numeric displays. Parquet remains a future service
+decision. See [backend operation and limits](../backend/README.md#single-parameter-extraction)
+for validation, restart and backup behavior. No lockfile changes are needed.
+
 ## Supporting proposals still open
 
 | Area | Proposal | Decision gate |

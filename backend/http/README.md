@@ -6,6 +6,12 @@ JetBrains HTTP Client, and run each request separately.
 
 - [health.http](health.http): liveness and OpenAPI.
 - [connections.http](connections.http): default and named profile requests.
+- [extractions.http](extractions.http): parameter catalog, repeated single-parameter
+  extraction, job polling and invalid-range examples. Requires a backend-approved
+  SQL Server mapping for successful production extraction.
+- [demo-extractions.http](demo-extractions.http): synthetic SQLite extraction
+  using `demo-source` and the explicit `demo-sensors` mapping. See
+  [demo setup](../README.md#test-extraction-with-the-local-demo-database).
 
 Each file defines `baseUrl`; adjust it if the local server uses another port.
 The connections file also defines `connectionId`. Profile IDs refer to settings

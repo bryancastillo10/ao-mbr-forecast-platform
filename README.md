@@ -11,9 +11,10 @@ model, and review predictions in English or Traditional Chinese.
 are initialized. See [frontend setup](frontend/README.md) and
 [backend setup](backend/README.md). Foundation work is tracked by
 [issue #2](https://github.com/bryancastillo10/ao-mbr-forecast-platform/issues/2).
-The backend exposes a typed health endpoint and a SQL Server connection test
-for backend-configured profiles. Extraction, cleaning, training, and dataset
-saves remain planned.
+The backend exposes health, connection tests, a parameter catalog, single-parameter
+SQL Server extraction and durable job polling for backend-configured profiles.
+An explicit read-only SQLite adapter supports synthetic demo extraction locally.
+Multi-parameter assembly, cleaning, training and dataset saves remain planned.
 
 ## Data-first development
 
@@ -73,6 +74,7 @@ a single trusted local user with loopback access.
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
 | [Upstream cleaning service guide](docs/DATA_CLEANING_SERVICE.md) | Review of supplied Word principles, proposed service contracts and handoff to downstream preparation |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |
+| [Sensor configuration and prediction inputs](docs/SENSOR_TRAINING_STRATEGY.md) | Sensor details, prediction input matrix and target markings from the workbook |
 | [Backend API endpoint plan](docs/API_ENDPOINTS.md) | Minimum routes for the forecasting workflow |
 
 Detailed UI, testing, and deployment specifications will be added when their phases
