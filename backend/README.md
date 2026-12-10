@@ -164,6 +164,31 @@ remain future work. See [architecture](../docs/ARCHITECTURE.md).
 
 ## Commands
 
+Generate an offline synthetic source database with `make -C backend demo-db`
+from the repository root (or `make demo-db` from `backend/`). This standalone
+feature does not start or connect to the server. It creates the gitignored
+`.local/demo-source.sqlite3` with nine minimal source tables, 30 sensor mappings,
+and a synthetic-data manifest. Existing output files are refused.
+
+Use `make demo-db DEMO_ARGS='--help'` from `backend/` for output path, seed,
+start/end and interval options. Defaults are seed 17 and an inclusive naive-local
+range of 2026-04-01 through 2026-04-02 at one minute intervals. Sample gaps and
+NULLs are intentional; numeric values are arbitrary test values. To regenerate,
+close readers and manually remove only the disposable demo file and its sidecars,
+or select another output under `.local/`.
+
+Mappings snapshot the sibling `config/sensors.py`, not verified plant DDL.
+The fixture follows its `DO` columns rather than the workbook's trailing-space
+`DO ` entries, and its `Q_A1_air`/`Q_A2_air` aliases rather than workbook aliases
+`A1_Q_air`/`A2_Q_air`. SQLite uses INTEGER IDs, ISO text dates/times and nullable
+REAL readings; `dbo` is recorded in mapping metadata. A1/A2 remain separate.
+This file does not validate SQL Server driver, login, TLS or permissions, and
+the connections API cannot use it. Read-only inspection from `backend/`:
+
+```bash
+poetry run python -m sqlite3 'file:../.local/demo-source.sqlite3?mode=ro' 'SELECT * FROM demo_metadata;'
+```
+
 Run from `backend/`:
 
 ```bash
