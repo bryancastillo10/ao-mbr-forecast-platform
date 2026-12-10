@@ -1,5 +1,5 @@
 @baseUrl = http://127.0.0.1:8000
-@connectionId = plant-source
+@connectionId = demo-source
 
 ### Test default backend profile
 # 200 when configured and reachable; 503 connection_not_configured if absent.
@@ -18,42 +18,3 @@ Accept: application/json
 {
   "connection_id": "{{connectionId}}"
 }
-
-### Unknown profile — 404 connection_profile_not_found
-# This ID must be absent and must not be the configured default.
-POST {{baseUrl}}/api/v1/connections
-Content-Type: application/json
-
-{
-  "connection_id": "example-unconfigured-profile"
-}
-
-### Invalid ID — 422 invalid_request
-POST {{baseUrl}}/api/v1/connections
-Content-Type: application/json
-
-{
-  "connection_id": "invalid profile!"
-}
-
-### Unsupported body field — 422 invalid_request
-POST {{baseUrl}}/api/v1/connections
-Content-Type: application/json
-
-{
-  "unexpected": "example"
-}
-
-### Malformed JSON — 422 invalid_request
-POST {{baseUrl}}/api/v1/connections
-Content-Type: application/json
-
-{"connection_id":
-
-### Unsupported method — 405 method_not_allowed; Allow includes POST
-GET {{baseUrl}}/api/v1/connections
-Accept: application/json
-
-### Unknown route — 404 not_found
-GET {{baseUrl}}/api/v1/example-missing-route
-Accept: application/json

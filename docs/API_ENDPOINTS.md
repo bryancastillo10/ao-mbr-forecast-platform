@@ -30,7 +30,7 @@ keep driver-specific settings, queries, timeouts, and resource cleanup behind
 those interfaces. Use a repository when the use case needs external state.
 The existing process-liveness probe has no storage dependency.
 
-## First endpoint — test a SQL Server connection
+## First endpoint — test a configured connection
 
 Implemented in FastAPI. The other workbench routes in this plan are proposed.
 
@@ -48,6 +48,7 @@ A successful probe returns HTTP `200` with a response like this.
 ```json
 {
   "connection_id": "plant-source",
+  "engine": "sqlserver",
   "status": "connected",
   "checks": {
     "database_access": "passed",
@@ -70,11 +71,26 @@ raw driver errors out of responses and logs.
 
 ### Responsibilities in the backend
 
+An optional development profile can probe a generated SQLite demo file through
+the same endpoint. Configure `AO_MBR_SQLITE_DEMO_PROFILES__DEMO-SOURCE__PATH`
+on the backend, then send `{"connection_id":"demo-source"}`. Relative paths
+resolve from the repository root. SQLite success reports `"engine":"sqlite"`;
+SQL Server success reports `"engine":"sqlserver"`. Paths and query identifiers
+are backend-configured, never supplied in the request. Profile IDs must be unique
+across engines. The SQLite adapter opens an existing file with `mode=ro`, checks
+the approved table and column, and never generates or writes it. Missing files
+return `503 database_unreachable`; invalid schema or missing source identifiers
+return `503 source_read_failed`. Empty source tables can pass for both engines.
+This is a connection probe only, not SQLite extraction or persistence support,
+and cannot establish SQL Server connectivity. The standalone `make demo-db`
+generator remains independent of server startup.
+
 | Module under `backend/src/` | Responsibility |
 | --- | --- |
 | `features/connections/handler.py` | Validate the body, call the connection service, and return a typed success response. Shared error handlers translate failures to HTTP. Run the blocking SQL probe off the event loop. |
-| `features/connections/service.py` | Resolve the requested or default profile from the profile repository, invoke the SQL Server repository, and return a safe outcome. |
+| `features/connections/service.py` | Resolve the requested or default profile, invoke the configured probe repository, and return a safe outcome including its engine. |
 | `features/connections/repo.py` | Read named profiles from backend settings and implement the SQL Server probe. Open the configured database with bounded login and query timeouts, perform a lightweight database check and a bounded read against the approved source mapping, and close the cursor and connection on every path. |
+| `features/connections/sqlite_demo.py` | Dispatch by configured profile type and implement the read-only SQLite demo probe. Resolve backend paths and validate source identifiers against the file schema. |
 | `main.py` | Wire dependencies, install shared error handlers and CORS, and include the centrally composed router. |
 
 Route registration is centralized in `routes/router.py`; `routes/v1.py` owns the
