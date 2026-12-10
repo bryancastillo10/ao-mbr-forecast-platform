@@ -135,6 +135,135 @@ destinations. The source probe issues read operations only.
   verifies driver compatibility, access to the configured database, and
   source-read permission with the test identity.
 
+## Next endpoint — extract a raw dataset
+
+Planning baseline for backend issue #6 (M4), with data integration under #3
+(M2). This endpoint and the job/storage capabilities below are not implemented.
+The existing SQLite demo supports connection probing only; it is not yet an
+extraction adapter. SQL Server remains the first production extraction target.
+
+### Submission and polling
+
+Proposed `POST /api/v1/extractions` body:
+
+```json
+{
+  "connection_id": "plant-source",
+  "mapping_id": "plant-sensors",
+  "mapping_revision": "1",
+  "start": "2026-04-01T00:00:00",
+  "end": "2026-04-02T00:00:00"
+}
+```
+
+All five fields are required; reject extra fields. IDs resolve backend-controlled
+configuration. No SQL, identifiers, credentials, file paths, conversion rules or
+ad hoc joins are accepted from the browser. The mapping revision must already
+be reviewed, immutable and compatible with the selected connection.
+
+For the first raw extraction contract, accept complete ISO local datetimes
+without offsets, require `start <= end`, and include both exact instants. Do not
+expand `end` to an entire minute or convert measurement timestamps to UTC.
+Minute-range behavior remains a separate policy requiring an explicit contract.
+Record the profile's evidenced timezone description, or mark it unspecified;
+never infer it from the server/browser timezone. Reject ambiguous source time
+representations rather than guessing how to convert them.
+
+Validate configuration, mapping compatibility and configured window limits before
+durably accepting work. Return `202 Accepted` only after committing the job and
+its pinned configuration, with a `Location` header and this proposed body:
+
+```json
+{
+  "job_id": "extraction-job-id",
+  "status": "queued",
+  "status_url": "/api/v1/jobs/extraction-job-id"
+}
+```
+
+`GET /api/v1/jobs/{job_id}` returns `job_id`, `kind: "extraction"`, `status`
+and a nullable `result`/`error`. A completed result contains `dataset_id`,
+contract version, pinned mapping revision/hash, requested range, actual first/last
+timestamps, per-alias coverage, quality counts and a bounded wide-table preview.
+Include ordered alias/unit metadata; use JSON `null` for missing readings.
+Do not expose storage paths or connection details. A failed or interrupted job
+has no consumable dataset result and exposes only a stable safe error code.
+Unknown job IDs return `404 job_not_found`.
+
+### Execution and data boundaries
+
+- Add `features/extractions/` with handler, schemas, service, repository protocols
+  and source adapter. Register through `routes/v1.py` and wire in `main.py`.
+  Shared error handlers continue to own HTTP translation.
+- The service pins the mapping and extraction policy, creates the job, and
+  coordinates source reads and immutable output publication. Source, job,
+  mapping and artifact repositories have separate capabilities. Shared dataset
+  contracts must not depend on FastAPI, SQL drivers or plant identifiers.
+- Run extraction outside the HTTP request lifecycle with bounded local worker
+  concurrency. Persist `queued -> running -> completed | failed | interrupted`.
+  Specify job claiming and restart reconciliation before implementation; an
+  untracked FastAPI background task is insufficient for this durable contract.
+- Open a new short-lived source connection per execution. Discover/validate all
+  mapped schema, table and column identifiers, quote them safely, parameterize
+  range values, stream bounded batches, and close resources on every path.
+  Configure query timeout, total duration, row/byte limits and preview limits on
+  the backend. Exceeding a limit fails the job without publishing truncated data.
+- Preserve `DATA_ID`, original date/time fields, raw values and source quality
+  flags in the raw artifact/provenance alongside the wide dataset. Assemble
+  `datetime` from `DATA_DATE` and `DATA_TIME`. Keep A1/A2 separate and apply no
+  filling, rounding, resampling, averaging or unit conversion in the first slice.
+- Proposed wide-table policy: sorted union of exact source timestamps, with
+  missing readings distinguished from an absent source row through quality
+  metadata. Reject duplicate timestamps within a mapped source until a reviewed,
+  versioned resolution policy exists. Preserve failed-read diagnostics safely;
+  never silently skip malformed timestamps or missing mapped columns.
+- Publish artifacts and manifest with checksums before marking the job completed.
+  Record connection ID/engine, mapping/policy versions, source record lineage,
+  requested/actual ranges, extraction time, counts and quality provenance.
+  A frozen artifact is reproducible input; rerunning a query is not guaranteed
+  to reproduce mutable source tables. Record source consistency guarantees and
+  limitations without claiming a cross-table snapshot that was not established.
+- Empty ranges produce a proposed `no_source_data` failure. A partially populated
+  range may complete with explicit per-alias coverage; it does not certify
+  cleaning or forecasting eligibility. Repeated submissions create distinct jobs
+  and dataset versions; extraction idempotency is deferred.
+
+### Proposed errors and implementation sequence
+
+Keep the shared `{"error":{"code":"..."}}` HTTP envelope. Proposed submission
+errors are `422 invalid_request` (including reversed ranges),
+`404 connection_profile_not_found` or `mapping_revision_not_found`,
+`409 mapping_not_approved` or `mapping_connection_mismatch`,
+`422 extraction_range_limit_exceeded`, and `503 job_storage_unavailable`.
+Reject a probe-only engine with `422 extraction_engine_unsupported`.
+After acceptance, source/driver errors appear as safe job failure codes;
+polling a failed job still returns HTTP 200. Add codes for invalid source schema,
+invalid timestamps, duplicate timestamps, resource limits and artifact failures
+when defining the executable schemas. Never return raw driver exception text.
+
+1. Define versioned mapping and dataset/job contracts. Resolve source timestamp
+   types/precision and timezone evidence, duplicate/alignment policy, limits and
+   source consistency semantics. The demo registry is a compatibility reference,
+   not an approved production mapping; retain its documented alias differences.
+2. Select and validate metadata persistence, artifact format and local worker
+   claiming/recovery. SQLite metadata and Parquet/JSON remain proposals in
+   [TECH_STACK.md](TECH_STACK.md), not dependencies already selected by this plan.
+3. Implement the SQL Server reader and pure wide-table assembly behind protocols,
+   then durable orchestration, submission and polling. A demo extraction adapter
+   can follow explicitly for offline integration; do not disguise it as SQL Server.
+4. Verify strict HTTP validation, safe errors, pinned revisions, exact inclusive
+   boundaries and timestamp precision, NULL versus absent readings, aliases/units,
+   A1/A2 separation, duplicates, empty/partial ranges, limits and resource cleanup.
+   Test artifact round trips/checksums, publication failures and job recovery.
+5. Run `make -C backend check`, add manual `.http` examples, and update implemented
+   contracts. Separately compare an unchanged small SQL Server range with the
+   sibling extractor's counts, bounds and values. Fake-driver/demo tests cannot
+   establish live SQL Server acceptance.
+
+Cleaning, derived-table saves, ML, frontend changes and sibling-repository edits
+remain outside this extraction implementation slice. Domain-dependent choices
+above need evidence or review before they become executable policies.
+
 ## Workflow rules
 
 - Configure approved plant mappings, forecast tasks, cleaning rules and output

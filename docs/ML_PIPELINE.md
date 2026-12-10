@@ -10,6 +10,10 @@ ML training microservice. Reusable ML logic stays independent of SQL and HTTP.
 
 ## Workbook tasks and features
 
+See [Sensor configuration and prediction inputs](SENSOR_TRAINING_STRATEGY.md)
+for the workbook's sensor details, complete checked-input matrix and green
+target markings as recorded.
+
 Use Sheet1 G29:L29 for task headings and G30:L59 for checkmarked feature mappings.
 Preserve workbook aliases and units as described in [DOMAIN.md](DOMAIN.md).
 

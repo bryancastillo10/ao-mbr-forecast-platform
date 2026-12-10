@@ -73,6 +73,7 @@ a single trusted local user with loopback access.
 | [Data contract](docs/DATA_CONTRACT.md) | Profiles, observations, quality, dataset manifest |
 | [Upstream cleaning service guide](docs/DATA_CLEANING_SERVICE.md) | Review of supplied Word principles, proposed service contracts and handoff to downstream preparation |
 | [ML pipeline](docs/ML_PIPELINE.md) | Leakage prevention, training, evaluation, inference |
+| [Sensor configuration and prediction inputs](docs/SENSOR_TRAINING_STRATEGY.md) | Sensor details, prediction input matrix and target markings from the workbook |
 | [Backend API endpoint plan](docs/API_ENDPOINTS.md) | Minimum routes for the forecasting workflow |
 
 Detailed UI, testing, and deployment specifications will be added when their phases
