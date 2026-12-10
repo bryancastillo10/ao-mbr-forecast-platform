@@ -13,6 +13,7 @@ from src.errors.codes import ErrorCode
 from src.errors.exceptions import ApplicationError
 from src.errors.schemas import ErrorDetail, ErrorResponse
 from src.features.connections.errors import ConnectionErrorCode
+from src.features.extractions.errors import EXTRACTION_STATUSES
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,7 @@ APPLICATION_STATUSES: dict[str, int] = {
     code: 404 if code == ConnectionErrorCode.PROFILE_NOT_FOUND else 503
     for code in ConnectionErrorCode
 }
+APPLICATION_STATUSES.update(EXTRACTION_STATUSES)
 
 
 def error_response(
