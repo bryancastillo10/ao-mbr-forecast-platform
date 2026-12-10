@@ -90,12 +90,14 @@ class SqliteJobRepository:
             return Job(
                 job_id=job_id,
                 status=row[0],
-                result=ExtractionResult.model_validate(json.loads(row[1]))
-                if row[1]
-                else None,
+                result=(
+                    ExtractionResult.model_validate(json.loads(row[1]))
+                    if row[1]
+                    else None
+                ),
                 error=JobError(code=row[2]) if row[2] else None,
             )
-        except sqlite3.Error, ValueError:
+        except (sqlite3.Error, ValueError):
             raise fail("job_storage_unavailable") from None
 
     def claim(self) -> tuple[str, PinnedJob] | None:
