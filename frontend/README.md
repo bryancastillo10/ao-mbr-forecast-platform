@@ -48,6 +48,8 @@ src/
     predictions/pages/PredictionsPage.tsx
     history/pages/HistoryPage.tsx
   lib/
+    api/client.ts              # Shared JSON transport and safe HTTP errors
+    react-query/query-client.ts # Shared server-state cache and request defaults
     i18n/                      # i18next setup, locale normalization and catalogs
       locales/
     zustand/                   # Workspace and boolean theme stores
@@ -76,6 +78,52 @@ and page title together. Language and navigation choices are session-only;
 navigation currently changes client state rather than creating browser routes.
 The connection action opens the Data placeholder. No backend calls, actual
 connection setup, data cleaning, training or predictions are implemented here.
+
+## API fetching and server state
+
+The shared transport and TanStack React Query foundation are implemented under
+[issue #7](https://github.com/bryancastillo10/ao-mbr-forecast-platform/issues/7).
+`main.tsx` installs one stable `QueryClientProvider`. The UI does not issue requests
+until a feature consumes a query or mutation.
+
+Copy `.env.example` to `.env.local` to configure `VITE_API_BASE_URL`. It is the
+backend origin without `/api/v1`, defaulting to `http://127.0.0.1:8000`.
+Vite environment values are public build-time configuration; never include
+credentials. Restart Vite after changes. For direct cross-origin requests,
+configure the backend's documented CORS allowlist for the frontend origin.
+
+Feature API modules call `apiRequest(path, decode, options)` from
+`src/lib/api/client.ts`. Paths include their prefix, such as `/api/v1/parameters`;
+`/health` stays unversioned. The decoder validates unknown JSON before returning
+a typed result. For endpoints returning 204, use a decoder accepting `undefined`.
+Pass JSON bodies with `json` and forward React Query's `signal` for cancellation.
+Native network and abort errors propagate; HTTP failures become `ApiError` with
+`status` and a safe backend `code`. Malformed errors use `http_error`; invalid
+success payloads use `invalid_response`. Translate error codes in feature UI
+with an unknown-code fallback; do not display raw exception messages or bodies.
+The client does not log, retain raw error bodies, send cookies, or retry requests.
+
+`src/features/health/api/health.ts` provides a typed query-options example for the
+existing backend contract. A future component can consume it with:
+
+```tsx
+import { useQuery } from '@tanstack/react-query'
+import { healthQueryOptions } from '@/features/health/api/health'
+
+const health = useQuery(healthQueryOptions()) // inside a component or hook
+```
+
+React Query owns server state; Zustand owns navigation, theme and local workflow
+choices. Queries are fresh for 30 seconds, use the library's default in-memory
+garbage collection, and do not refetch on window focus. Stale active queries still
+refetch on mount/reconnect. Query and mutation retries are disabled; features can
+opt into an appropriate read retry policy. Use `isPending` for initial loading,
+`isFetching` for background refresh, and `isError` for failures. No cache persistence
+is configured. Include every profile, dataset, filter and revision affecting a
+request in its query key, and pass the provided signal. Avoid previous-selection
+placeholder data unless explicitly labeled. After a successful mutation,
+invalidate the affected query keys. Job polling and feature mutations remain
+future work, with feature-specific intervals and invalidation rules.
 
 ## Styling
 
@@ -112,6 +160,7 @@ browser-storage persistence is enabled.
 ```bash
 bun run build    # TypeScript checks and production build
 bun run lint     # ESLint
+bun run test     # Transport and server-state checks with Bun's test runner
 bun run preview  # Serve the production build locally
 bun run shadcn add button  # Add components when needed
 ```
@@ -122,8 +171,13 @@ bun run shadcn add button  # Add components when needed
 - Tailwind CSS with its Vite plugin; shadcn CLI, `components.json`, theme tokens
   and the `cn` helper in `src/lib/utils.ts`. Imports support `@/` → `src/`.
 - Zustand, Recharts, Lucide React, i18next and react-i18next.
+- TanStack React Query for server-state caching and asynchronous requests.
 
 Versions are pinned in `package.json` and resolved in `bun.lock`.
+The API foundation was checked with Node 24.0.0 and Bun 1.4.5: build, lint,
+eight focused tests and frozen-lockfile installation passed. This host also has
+an older Bun on the Node toolchain path; put `~/.local/bin` first in `PATH`.
+A live backend/CORS request remains unverified.
 Zustand holds the active workspace; i18next/react-i18next own the language and
 translation catalogs. No server records, credentials or job statuses are stored
 in client state. Charts will be added when data workflows are implemented.

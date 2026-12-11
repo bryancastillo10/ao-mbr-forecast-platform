@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "bun test",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.7",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "i18next": "27.2.10",
