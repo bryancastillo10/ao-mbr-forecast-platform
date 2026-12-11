@@ -32,6 +32,7 @@ Remaining proposals and compatibility questions are listed separately.
 | Frontend | React + Vite + TypeScript | Bilingual task controls, forms, job monitoring and results |
 | UI components | shadcn/ui | Shared accessible interface components and consistent styling |
 | Frontend state | Zustand | Client-side workflow, configuration and UI state |
+| Frontend server state | TanStack React Query | Backend query caching, cancellation, refetching and mutation lifecycle |
 | React charts | Recharts | Interactive data exploration, training/evaluation and prediction charts |
 | Icons | Lucide for React | Consistent interface icons |
 | Internationalization | i18next + react-i18next | Translation catalogs and language switching for en and zh-TW |
@@ -88,6 +89,13 @@ Use Zustand for client-side state such as current workflow, form configuration,
 selected dataset/model IDs and display preferences. Backend jobs, saved datasets
 and model records remain authoritative server state. Do not place database secrets
 in Zustand, browser persistence or frontend logs.
+
+TanStack React Query is adopted for centralized server-state fetching under
+issue #7. Native Fetch remains the shared HTTP transport; feature API modules
+validate response contracts and define query keys. The application has one query
+client/provider, with 30-second freshness, no focus refetch and no automatic query
+or mutation retries. Feature-specific invalidation and polling belong with the
+owning feature. See [frontend API conventions](../frontend/README.md#api-fetching-and-server-state).
 
 Use Recharts for time-series and result views with explicit units, time ranges,
 quality distinctions and observed-versus-predicted labels. Use Lucide React icons
