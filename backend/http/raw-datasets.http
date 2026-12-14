@@ -1,0 +1,27 @@
+@baseUrl = http://127.0.0.1:8000
+# Replace these with completed extraction dataset UUIDs for distinct parameters
+# using the same connection, mapping revision and exact requested range.
+@firstDatasetId = 00000000-0000-0000-0000-000000000001
+@secondDatasetId = 00000000-0000-0000-0000-000000000002
+@jobId = 00000000-0000-0000-0000-000000000003
+
+### Assemble completed extractions (202; default placeholder IDs return 404)
+POST {{baseUrl}}/api/v1/raw-datasets
+Content-Type: application/json
+
+{"dataset_ids": ["{{firstDatasetId}}", "{{secondDatasetId}}"]}
+
+### Poll the job_id returned above (200; unknown placeholder returns 404)
+GET {{baseUrl}}/api/v1/jobs/{{jobId}}
+
+### Empty selection (422 invalid_request)
+POST {{baseUrl}}/api/v1/raw-datasets
+Content-Type: application/json
+
+{"dataset_ids": []}
+
+### Duplicate dataset IDs (422 invalid_request)
+POST {{baseUrl}}/api/v1/raw-datasets
+Content-Type: application/json
+
+{"dataset_ids": ["{{firstDatasetId}}", "{{firstDatasetId}}"]}

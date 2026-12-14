@@ -97,7 +97,7 @@ class SqliteJobRepository:
                 ),
                 error=JobError(code=row[2]) if row[2] else None,
             )
-        except (sqlite3.Error, ValueError):
+        except sqlite3.Error, ValueError:
             raise fail("job_storage_unavailable") from None
 
     def claim(self) -> tuple[str, PinnedJob] | None:

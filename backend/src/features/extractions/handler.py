@@ -1,5 +1,4 @@
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
 
@@ -9,7 +8,6 @@ from src.features.extractions.models import (
     Accepted,
     Catalog,
     ExtractionRequest,
-    Job,
     Selection,
 )
 from src.features.extractions.service import ExtractionService
@@ -40,9 +38,5 @@ def extraction_router(
         result = service.submit(body)
         response.headers["Location"] = result.status_url
         return result
-
-    @router.get("/jobs/{job_id}", response_model=Job)
-    def job(job_id: UUID) -> Job:
-        return service.get_job(str(job_id))
 
     return router

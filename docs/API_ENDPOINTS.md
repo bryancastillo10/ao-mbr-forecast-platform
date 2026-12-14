@@ -35,7 +35,7 @@ The existing process-liveness probe has no storage dependency.
 ## First endpoint — test a configured connection
 
 Implemented in FastAPI. The parameter catalog, single-parameter extraction and
-extraction job polling are also implemented. Other workbench routes remain proposed.
+raw-dataset assembly and shared job polling are also implemented. Other workbench routes remain proposed.
 
 The Data workspace calls `POST /api/v1/connections` when the user selects
 **Test connection**. For the first deployment, configure one named source
@@ -143,7 +143,7 @@ destinations. The source probe issues read operations only.
 
 Implemented for backend issue #6 (M4), with data integration under #3 (M2):
 parameter catalog, single-parameter submission, durable local jobs and immutable
-artifacts. Multi-parameter assembly and cleaning handoff remain proposed.
+artifacts. Multi-parameter assembly is also implemented; cleaning remains proposed.
 The user selects a datetime range and calls the same endpoint once for each
 parameter needed for later cleaning. The frontend can inspect and retry each
 parameter independently and reuse completed datasets in subsequent procedures.
@@ -278,18 +278,26 @@ the unapproved 30-sensor example mapping. No mapping is active by default.
    valid wide dataset; it can go directly to cleaning if the rule's input and
    history requirements are satisfied.
 
-Future supporting `POST /api/v1/raw-datasets` body (not implemented):
+### Assemble extracted parameters — implemented
+
+`POST /api/v1/raw-datasets` body:
 
 ```json
 {
-  "dataset_ids": ["raw-a1-qin-id", "raw-a1-cod-id", "raw-a1-anoxic-do-id"]
+  "dataset_ids": [
+    "00000000-0000-0000-0000-000000000001",
+    "00000000-0000-0000-0000-000000000002",
+    "00000000-0000-0000-0000-000000000003"
+  ]
 }
 ```
 
-Require a nonempty, bounded list of unique completed raw dataset IDs, each
+Replace these illustrative UUIDs with completed extraction dataset IDs.
+Require 1–30 unique UUID dataset IDs identifying completed raw extractions, each
 containing one distinct parameter. Reject extra fields. All parents must have
-the same connection, mapping revision/hash, extraction policy and requested
-range; actual source coverage may differ. Reject mixed ranges instead of
+the same connection and pinned source identity, engine/synthetic status, mapping
+ID/revision/hash, extraction policy and requested range; actual source coverage
+may differ. Reject mixed ranges instead of
 silently intersecting, expanding or cropping them. Duplicate parameters are
 ambiguous even when their dataset IDs differ, so reject them.
 
@@ -303,10 +311,43 @@ through masks, and keep original parameter artifacts and record IDs intact.
 No database requery, filling, resampling or cleaning occurs during assembly.
 
 Only explicitly submitted completed parents participate; assembly cannot
-silently omit a selected parameter whose extraction failed. Proposed errors are
+silently omit a selected parameter whose extraction failed. Implemented errors are
 `404 dataset_not_found`, `409 dataset_not_ready`, `409 dataset_stage_invalid`,
 `409 dataset_inputs_incompatible` and `409 duplicate_parameter`; malformed
-lists use `422 invalid_request`. Publication failures appear as safe job errors.
+lists use `422 invalid_request`. A missing/corrupt parent artifact uses
+`503 dataset_artifact_unavailable`. An assembled dataset cannot be used as a
+single-parameter parent (`409 dataset_stage_invalid`).
+
+Submission also uses `503 raw_dataset_worker_unavailable`, `raw_dataset_queue_full`
+or `job_storage_unavailable` when the local worker/queue cannot accept work.
+Publication, corruption and resource-limit failures after acceptance appear as
+safe job errors with no result. Worker codes include `artifact_write_failed`,
+`dataset_artifact_unavailable`, `raw_dataset_resource_limit_exceeded` and
+`raw_dataset_assembly_interrupted`; unexpected failures use `internal_error`.
+
+`features/raw_datasets/handler.py` validates the request and returns the typed
+accepted response. Its service validates parent compatibility through repository
+protocols before durable acceptance and revalidates pinned parents at execution.
+The repositories own extraction lookup, SQLite jobs and artifact I/O. Shared
+polling lives in `features/jobs/`; `utils/job_worker.py` supplies the same lease,
+recovery and safe-error loop to extraction and assembly workers.
+
+The result contains `dataset_id`, `contract_version: "1"`, `stage: "raw"`,
+`connection_id`, `engine`, `synthetic`, mapping ID/revision/hash, requested range,
+`policy_version: "raw-union-v1"`, `row_count`, ordered `parents` and `parameters`,
+and `preview`. Each parent includes `dataset_id`, `manifest_checksum` and
+`extracted_at`. Each parameter includes ID, alias, nullable unit, original coverage
+and quality summary plus `absent_row_count` relative to the union. Preview limits
+do not truncate artifacts. Source NULL and absent cells both display JSON null;
+the aligned `quality.csv` distinguishes `observed`, `source_null` and `absent`.
+Masks describe provenance, not validated cleaning quality.
+
+Assembly has a separate durable queue, lease and artifact directory under
+`<extraction_root>/raw-datasets/`, reusing the configured extraction row, byte,
+deadline, preview and queue limits. One extraction and one assembly can execute
+concurrently; limits apply to each queue/bundle independently. No extraction
+metadata migration or new dependency is required. Parents remain immutable.
+The frontend creation action and cleaning handoff are not connected yet.
 
 Repeated extractions may observe source changes even with identical ranges.
 Record each parent's extraction time and consistency limitations; the assembled
@@ -401,9 +442,10 @@ exclusive worker ownership. Run `make -C backend check`; manual examples are in
 compare an unchanged small range with the sibling extractor's counts, bounds and
 values. Fake-driver and synthetic tests cannot establish live SQL Server acceptance.
 
-Future assembly tests must cover different actual coverage, absent rows,
-duplicate parameters, failed parents, incompatible revisions/ranges and preserved
-parent lineage before enabling `POST /raw-datasets` and cleaning.
+Assembly regression tests cover different actual coverage, absent rows/source NULLs,
+duplicate parameters, failed parents, incompatible source/mapping/policy/ranges,
+preserved parent lineage, restart recovery, worker ownership, corruption and
+publication/output-limit failures. Cleaning remains unimplemented.
 
 Cleaning, derived-table saves, ML, frontend changes and sibling-repository edits
 remain outside this extraction implementation slice. Domain-dependent choices
