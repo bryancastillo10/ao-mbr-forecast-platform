@@ -2,8 +2,9 @@
 
 React, Vite and TypeScript frontend with a responsive workbench homepage.
 The homepage supports English and Traditional Chinese, including localized
-AO-MBR diagram assets. Workflow pages are explicit layout placeholders;
-backend operations and connection forms are not connected yet.
+AO-MBR diagram assets. The Data page tests backend-configured database connections
+and extracts single-parameter raw datasets;
+other workflow pages remain layout placeholders.
 
 ## WSL setup
 
@@ -76,8 +77,48 @@ The language initially follows the browser's `zh-TW` locale, otherwise English.
 Language switching updates UI text, image, image description, document language
 and page title together. Language and navigation choices are session-only;
 navigation currently changes client state rather than creating browser routes.
-The connection action opens the Data placeholder. No backend calls, actual
-connection setup, data cleaning, training or predictions are implemented here.
+The connection action opens the Data page. Enter a backend-configured profile ID
+(for example, `demo-source`), or leave it blank for the default profile, then select
+**Test connection**. The page sends `POST /api/v1/connections` and displays pending,
+success or translated error feedback. Success confirms database access and a source
+read at the time of the test, rather than a persistent browser database session.
+Credentials stay on the backend. Editing the ID clears the result; tests run only
+on submission and do not retry automatically. Configure profiles and start the
+service using the [backend README](../backend/README.md).
+After a successful connection test, enter a configured mapping ID and revision,
+then load its parameter catalog. Choose one parameter and source-local start/end
+datetimes using the Calendar/Popover picker and its 24-hour hour/minute
+selectors, then select **Extract parameter**. The picker supports English and
+Traditional Chinese, keyboard calendar navigation, Escape to close and focus
+return to its trigger. Choose a date before changing time; new dates start at
+00:00. Both exact endpoints are inclusive;
+timestamps are sent with seconds fixed to `:00`, without timezone conversion. The panel uses
+the connection ID returned by the test, including for the default profile.
+
+The page polls the accepted job every second until completion, failure or
+interruption. Polling errors pause checks and offer a status retry without
+resubmitting extraction. Submissions never retry automatically. Inputs are locked
+while submitting or waiting for an active job. Completion shows the immutable
+dataset ID, source/mapping/parameter identity, row/NULL counts, coverage and bounded
+preview. A responsive Recharts time-series line chart appears on completion,
+using the same bounded preview. It shows source-local timestamps and parameter
+units with hover details, breaks at source NULLs, and preserves irregular timestamp
+spacing without filling absent rows or inferring cadence. Truncated results are
+explicitly labeled as preview-only. All-NULL/empty previews show an empty state;
+individual data rows are not listed. Hover over the line for point details. The chart library loads only
+when a completed result is displayed.
+NULLs remain distinct from zero. Decimal previews may be approximate;
+exact artifacts and lineage stay on the backend. Downloads and multi-parameter
+assembly are not available. Cleaning, training and predictions remain unconnected.
+
+For the existing synthetic fixture, test `demo-source`, load `demo-sensors` revision
+`1`, select `A1_Qin`, and extract `2026-04-01T00:00:00` through
+`2026-04-01T00:10:00`. The default fixture returns 10 rows with one source NULL.
+Configure the demo mapping on the backend using its README first.
+
+Leaving Data or retesting the connection unmounts the panel and stops browser
+polling; accepted backend jobs continue. Record the job ID to inspect it using the
+backend API. Reload/navigation recovery and run history are not implemented.
 
 ## API fetching and server state
 
@@ -122,8 +163,36 @@ opt into an appropriate read retry policy. Use `isPending` for initial loading,
 is configured. Include every profile, dataset, filter and revision affecting a
 request in its query key, and pass the provided signal. Avoid previous-selection
 placeholder data unless explicitly labeled. After a successful mutation,
-invalidate the affected query keys. Job polling and feature mutations remain
-future work, with feature-specific intervals and invalidation rules.
+invalidate the affected query keys. Extraction catalog keys include the connection,
+mapping and revision; job keys include the job ID. GET requests forward cancellation
+signals. Terminal states stop polling; errors expose an explicit retry.
+
+## Notifications
+
+`App.tsx` mounts one shared `Toaster` across workspace navigation. Components use
+the Zustand hook to send translated messages:
+
+```tsx
+import { useToast } from '@/lib/zustand/toast-store'
+
+const notify = useToast((state) => state.notify)
+// Call from an event or mutation callback, not during render.
+const id = notify({
+  key: 'connection.notificationSuccess',
+  values: { profile: 'demo-source' },
+}, 'success')
+// Optional programmatic dismissal:
+useToast.getState().dismiss(id)
+```
+
+Variants are `success`, `error`, and `info` (default). Use translation keys with
+optional interpolation values and `fallbackKey`; messages follow language changes.
+Never pass credentials, raw server responses, or exception messages to toasts.
+The queue retains the latest five notifications. Success/info messages dismiss
+after six seconds; hovering or focusing pauses dismissal and restarts the interval
+on exit. Errors require dismissal. All notifications have a keyboard-accessible
+close button and use a polite live region. Connection tests also keep their result
+inline so it remains available after a toast closes. Notifications are session-only.
 
 ## Styling
 
@@ -170,6 +239,10 @@ bun run shadcn add button  # Add components when needed
 - React, React DOM, Vite and TypeScript.
 - Tailwind CSS with its Vite plugin; shadcn CLI, `components.json`, theme tokens
   and the `cn` helper in `src/lib/utils.ts`. Imports support `@/` → `src/`.
+- Local shadcn-style Calendar (React DayPicker) and Popover (Radix) components,
+  adapted to the installed pinned dependencies and existing button API. The
+  extraction picker uses a fixed calendar zone to preserve source-local dates;
+  no source timezone is inferred and API timestamps contain no offset.
 - Zustand, Recharts, Lucide React, i18next and react-i18next.
 - TanStack React Query for server-state caching and asynchronous requests.
 
@@ -179,8 +252,8 @@ eight focused tests and frozen-lockfile installation passed. This host also has
 an older Bun on the Node toolchain path; put `~/.local/bin` first in `PATH`.
 A live backend/CORS request remains unverified.
 Zustand holds the active workspace; i18next/react-i18next own the language and
-translation catalogs. No server records, credentials or job statuses are stored
-in client state. Charts will be added when data workflows are implemented.
+translation catalogs. React Query owns catalog and job responses; component state
+holds the active job ID and form choices. Credentials never enter frontend state.
 
 shadcn uses generated component source rather than a prebuilt component bundle.
 Its foundation was configured manually following the official installation guide:

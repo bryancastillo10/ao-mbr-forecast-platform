@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppShell } from '@/components/layout/AppShell'
+import { Toaster } from '@/components/ui/Toaster'
 import { DataPage } from '@/features/data/pages/DataPage'
 import { ExperimentsPage } from '@/features/experiments/pages/ExperimentsPage'
 import { HistoryPage } from '@/features/history/pages/HistoryPage'
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <AppShell>
       <Page />
+      <Toaster />
     </AppShell>
   )
 }
