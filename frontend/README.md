@@ -3,8 +3,9 @@
 React, Vite and TypeScript frontend with a responsive workbench homepage.
 The homepage supports English and Traditional Chinese, including localized
 AO-MBR diagram assets. The Data page tests backend-configured database connections
-and extracts single-parameter raw datasets;
-other workflow pages remain layout placeholders.
+and extracts single-parameter raw datasets. The separate Preparation page loads
+a parameter catalog for raw-dataset sensor selection; assembly remains planned.
+Other workflow pages remain layout placeholders.
 
 ## WSL setup
 
@@ -87,6 +88,22 @@ on submission and do not retry automatically. Configure profiles and start the
 service using the [backend README](../backend/README.md).
 After a successful connection test, enter a configured mapping ID and revision,
 then load its parameter catalog. Choose one parameter and source-local start/end
+datetimes for extraction.
+
+Open **Preparation** in the sidebar for the separate raw-dataset selection form.
+Enter a backend-configured connection profile ID, mapping ID and revision, then
+load the parameter catalog. This page works independently of the Data page and
+does not require a prior extraction or chart preview. It lists configured sensors
+with checkboxes, aliases,
+descriptions and documented units. Search filters the visible cards; **Select all
+shown** adds the visible sensors without clearing hidden selections. **Clear
+selection** resets the choices. The summary follows catalog order. Selection
+resets when the connection, mapping or catalog changes, or the panel unmounts.
+This is a UI preparation step: it does not extract data, submit sensor IDs to
+`POST /raw-datasets`, or create a dataset. The creation button is disabled until
+assembly is implemented; that endpoint requires completed extraction dataset IDs
+with compatible source, mapping, extraction policy and requested range. The
+single-parameter extraction remains on **Data**. There, choose start/end
 datetimes using the Calendar/Popover picker and its 24-hour hour/minute
 selectors, then select **Extract parameter**. The picker supports English and
 Traditional Chinese, keyboard calendar navigation, Escape to close and focus
