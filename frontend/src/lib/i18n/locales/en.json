@@ -67,7 +67,16 @@
     "predictions": "Generate predictions with the selected model, review the output, and explicitly save the chosen prediction dataset.",
     "history": "Review extraction, cleaning, training and save operations with their status and output references."
   },
+  "notifications": {
+    "label": "Notifications",
+    "dismiss": "Dismiss notification",
+    "success": "Success",
+    "error": "Error",
+    "info": "Information",
+    "fallback": "A notification is available."
+  },
   "connection": {
+    "notificationSuccess": "Connection test passed for {{profile}}.",
     "title": "Test database connection",
     "profile": "Connection profile ID",
     "help": "Leave blank to test the default profile, or enter a configured ID such as demo-source.",

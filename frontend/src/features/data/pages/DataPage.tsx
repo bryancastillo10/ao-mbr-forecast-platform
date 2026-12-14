@@ -5,11 +5,23 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ApiError } from '@/lib/api/client'
 import { testConnection } from '@/features/data/api/connections'
+import { useToast } from '@/lib/zustand/toast-store'
 
 export function DataPage() {
   const { t } = useTranslation()
   const [profile, setProfile] = useState('')
-  const connection = useMutation({ mutationFn: testConnection, retry: false })
+  const notify = useToast((state) => state.notify)
+  const connection = useMutation({
+    mutationFn: testConnection,
+    retry: false,
+    onSuccess: (data) => notify({
+      key: 'connection.notificationSuccess', values: { profile: data.connection_id },
+    }, 'success'),
+    onError: (error) => notify({
+      key: `connection.errors.${error instanceof ApiError ? error.code : 'network_error'}`,
+      fallbackKey: 'connection.errors.unknown',
+    }, 'error'),
+  })
   const errorKey = connection.error instanceof ApiError ? connection.error.code : 'network_error'
 
   function submit(event: FormEvent<HTMLFormElement>) {

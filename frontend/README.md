@@ -132,6 +132,33 @@ placeholder data unless explicitly labeled. After a successful mutation,
 invalidate the affected query keys. Job polling and further feature mutations remain
 future work, with feature-specific intervals and invalidation rules.
 
+## Notifications
+
+`App.tsx` mounts one shared `Toaster` across workspace navigation. Components use
+the Zustand hook to send translated messages:
+
+```tsx
+import { useToast } from '@/lib/zustand/toast-store'
+
+const notify = useToast((state) => state.notify)
+// Call from an event or mutation callback, not during render.
+const id = notify({
+  key: 'connection.notificationSuccess',
+  values: { profile: 'demo-source' },
+}, 'success')
+// Optional programmatic dismissal:
+useToast.getState().dismiss(id)
+```
+
+Variants are `success`, `error`, and `info` (default). Use translation keys with
+optional interpolation values and `fallbackKey`; messages follow language changes.
+Never pass credentials, raw server responses, or exception messages to toasts.
+The queue retains the latest five notifications. Success/info messages dismiss
+after six seconds; hovering or focusing pauses dismissal and restarts the interval
+on exit. Errors require dismissal. All notifications have a keyboard-accessible
+close button and use a polite live region. Connection tests also keep their result
+inline so it remains available after a toast closes. Notifications are session-only.
+
 ## Styling
 
 Use Tailwind v4 utilities in components for layout, spacing, typography and

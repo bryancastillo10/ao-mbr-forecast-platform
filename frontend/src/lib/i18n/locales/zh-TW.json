@@ -67,7 +67,16 @@
     "predictions": "使用已選模型產生預測、審查輸出，再手動儲存指定預測資料集。",
     "history": "檢視擷取、清理、訓練及儲存作業的狀態與輸出參照。"
   },
+  "notifications": {
+    "label": "通知",
+    "dismiss": "關閉通知",
+    "success": "成功",
+    "error": "錯誤",
+    "info": "資訊",
+    "fallback": "有一則通知。"
+  },
   "connection": {
+    "notificationSuccess": "{{profile}} 的連線測試已通過。",
     "title": "測試資料庫連線",
     "profile": "連線設定檔 ID",
     "help": "留白以測試預設設定檔，或輸入已設定的 ID，例如 demo-source。",
