@@ -31,7 +31,7 @@ inclusive local datetime range. Its immutable raw dataset is a wide table with
 requested/actual coverage and quality metadata. The frontend repeats the request
 for other parameters without supplying source SQL or bindings.
 
-For future multi-parameter cleaning, the proposed backend assembly combines selected parameter
+For future multi-parameter cleaning, the implemented backend assembly combines selected parameter
 datasets with the same connection, mapping revision, extraction policy and
 requested range. Use the sorted union of exact timestamps and preserve parameter
 order; distinguish source NULL readings from absent source rows through masks.
@@ -42,7 +42,12 @@ See [the extraction API plan](API_ENDPOINTS.md#next-endpoint--extract-one-config
 for implemented submission/polling and the proposed cleaning handoff. Raw artifacts
 currently use exact-value CSV, typed raw-record JSONL and a checksum manifest.
 Source NULL provenance is preserved; additional source quality flags are not yet
-configured. JSON decimal previews are approximate and must not replace artifacts.
+configured. Assembly writes exact numeric text to `data.csv`, with aligned
+`quality.csv` cells labeled `observed`, `source_null` or `absent`. These labels
+describe provenance, not cleaning validity or sensor health. Its manifest pins
+ordered parent IDs, manifest checksums, extraction times and policies; source
+record IDs remain in the unchanged parent artifacts. JSON decimal previews are
+approximate and must not replace artifacts.
 
 | Stage | Output |
 | --- | --- |

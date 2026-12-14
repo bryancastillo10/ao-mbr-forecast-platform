@@ -12,6 +12,9 @@ JetBrains HTTP Client, and run each request separately.
 - [demo-extractions.http](demo-extractions.http): synthetic SQLite extraction
   using `demo-source` and the explicit `demo-sensors` mapping. See
   [demo setup](../README.md#test-extraction-with-the-local-demo-database).
+- [raw-datasets.http](raw-datasets.http): assembly of completed single-parameter
+  extractions, shared job polling and selection validation errors. Replace the
+  placeholder UUIDs with actual completed extraction dataset IDs.
 
 Each file defines `baseUrl`; adjust it if the local server uses another port.
 The connections file also defines `connectionId`. Profile IDs refer to settings

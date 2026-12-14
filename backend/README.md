@@ -189,8 +189,8 @@ default/named profile bodies and expected errors. Keep credentials in backend
 configuration. Successful SQL probes require a configured profile and reachable
 SQL Server; health and validation/routing error examples work without a database.
 
-Multi-parameter assembly, derived database saves and cleaning/ML services remain
-future work. See [architecture](../docs/ARCHITECTURE.md).
+Raw-dataset assembly is implemented as described below. Derived database saves
+and cleaning/ML services remain future work. See [architecture](../docs/ARCHITECTURE.md).
 
 ## Single-parameter extraction
 
@@ -312,10 +312,69 @@ Application metadata uses SQLite schema version 1. Source secrets are resolved
 from current backend settings at execution and are never placed in job metadata,
 artifacts, previews or errors. Storage paths also stay out of responses.
 
-`POST /raw-datasets` assembly and `POST /cleaning-runs` are still proposed.
-The raw output can later be consumed by those procedures through immutable IDs;
-the browser should not upload its preview as cleaning input. SQLite demo success
-does not exercise this SQL Server extraction reader.
+`POST /raw-datasets` consumes these immutable extraction IDs; `POST /cleaning-runs`
+remains proposed. The browser should not upload its preview as cleaning input.
+SQLite demo success does not exercise this SQL Server extraction reader.
+
+## Raw-dataset assembly
+
+`POST /api/v1/raw-datasets` accepts only a `dataset_ids` list of 1–30 unique UUIDs
+from completed single-parameter extractions, in the desired column order:
+
+```json
+{"dataset_ids": ["<completed-extraction-uuid-1>", "<completed-extraction-uuid-2>"]}
+```
+
+Use actual UUIDs returned by extraction job results. Parameters must be distinct
+and parents must share the source identity, connection, engine/synthetic status,
+mapping ID/revision/hash, extraction policy and exact requested range. Actual
+coverage can differ. Failed or active extractions, missing/corrupt artifacts,
+duplicate parameters and incompatible inputs are rejected before acceptance.
+An assembled dataset cannot serve as a single-parameter parent.
+
+The response is the existing HTTP 202 envelope with `job_id`, `status: "queued"`,
+`status_url` and `Location`. Poll `GET /api/v1/jobs/{job_id}`; assembly jobs use
+`kind: "raw_dataset_assembly"`. Completion returns a new raw dataset ID, source
+and mapping metadata, ordered parent references/checksums/extraction times,
+per-parameter coverage and quality summaries, total row count and bounded preview.
+Each submission creates a new job and dataset; no automatic cache/idempotency.
+
+`features/raw_datasets/` uses handler, service, protocol and repository layers,
+with a local worker. The reusable lease/recovery worker loop lives in
+`utils/job_worker.py`; extraction retains its existing jobs and artifacts.
+`features/jobs/` provides shared polling for both kinds. No source database is
+queried or written during assembly, and existing artifacts are unchanged.
+
+The sorted union of exact timestamps becomes `data.csv`, preserving exact
+numeric text and caller column order. `quality.csv` has the same shape, with
+`observed`, `source_null` and `absent` cells. Zero remains numeric zero. No filling,
+resampling, unit conversion, section averaging or cleaning is performed.
+`observed` describes a non-NULL source reading, not certified sensor quality.
+JSON previews may approximate numbers; both kinds of missing cell display null.
+The manifest pins parent checksums, extraction times, policy and versions. Source
+record IDs remain available in the unchanged parent `records.jsonl` files.
+Reads at different times do not establish a common source snapshot.
+
+State is stored under `<AO_MBR_EXTRACTION_ROOT>/raw-datasets/` with separate
+`jobs.sqlite3`, `worker.sqlite3` and `artifacts/<dataset_id>/`. One assembly and
+one extraction may run concurrently. Existing extraction limits apply separately
+to assembly: pending jobs, union rows, total output bytes (including masks and
+manifest), duration and preview size. Assembly jobs survive restart; abandoned
+running jobs become interrupted only after obtaining exclusive worker ownership.
+Back up the whole extraction root, including assembly state and all parents.
+Outputs are atomically published and verified before completion; completed job
+polling verifies assembly files. Parent validation occurs at submission and
+execution, and parent checksums are checked again before publication.
+
+Shared errors retain `{"error":{"code":"..."}}`. Submission errors include
+`404 dataset_not_found`, `409 dataset_not_ready`, `dataset_stage_invalid`,
+`dataset_inputs_incompatible` or `duplicate_parameter`, `422 invalid_request`,
+and `503 dataset_artifact_unavailable`, `job_storage_unavailable`,
+`raw_dataset_worker_unavailable` or `raw_dataset_queue_full`. After acceptance,
+safe errors appear in job polling with no consumable result. See the
+[API contract](../docs/API_ENDPOINTS.md#assemble-extracted-parameters--implemented)
+and [manual requests](http/raw-datasets.http). The Preparation UI creation action,
+cleaning and ML handoff remain unconnected.
 
 ### Extraction error codes
 
