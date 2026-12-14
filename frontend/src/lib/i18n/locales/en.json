@@ -77,6 +77,29 @@
     "help": "Choose a calendar date, then select the hour and minute in source local time.",
     "required": "Choose both the start and end date and time."
   },
+  "preparation": {
+    "description": "Select sensors for a raw dataset, then prepare it for cleaning. Extract and inspect individual parameters on the Data page.",
+    "sourceTitle": "Dataset source",
+    "sourceHelp": "Enter a backend-configured connection profile, mapping ID and revision to load its sensors. For the demo, use demo-source, demo-sensors and revision 1. Loading this catalog does not extract measurements.",
+    "empty": "Load a parameter catalog to begin selecting sensors."
+  },
+  "rawDataset": {
+    "title": "Select sensors for a raw dataset",
+    "draft": "Selection preview",
+    "description": "Choose several sensors from this connection's configured parameter catalog to prepare a raw dataset for cleaning.",
+    "source": "Connection: {{connection}} · Mapping: {{mapping}} · Revision: {{revision}}",
+    "sensors": "Available sensors and parameters",
+    "search": "Search by sensor, description or unit",
+    "selectVisible": "Select all shown",
+    "clear": "Clear selection",
+    "count": "{{count}} of {{total}} selected",
+    "empty": "No parameters are configured in this mapping.",
+    "noMatches": "No sensors match your search. Try another alias, description or unit.",
+    "summary": "Selected sensors",
+    "none": "Select sensors above to prepare your dataset.",
+    "help": "Selection is kept only while this panel is open. Dataset creation is not connected yet. Assembly will require completed extractions for every selected sensor with the same source, mapping and date range; cleaning comes next.",
+    "create": "Create raw dataset (coming soon)"
+  },
   "extraction": {
     "chart": {
       "loading": "Loading chart…",
