@@ -2,8 +2,8 @@
 
 React, Vite and TypeScript frontend with a responsive workbench homepage.
 The homepage supports English and Traditional Chinese, including localized
-AO-MBR diagram assets. Workflow pages are explicit layout placeholders;
-backend operations and connection forms are not connected yet.
+AO-MBR diagram assets. The Data page tests backend-configured database connections;
+other workflow pages remain layout placeholders.
 
 ## WSL setup
 
@@ -76,8 +76,15 @@ The language initially follows the browser's `zh-TW` locale, otherwise English.
 Language switching updates UI text, image, image description, document language
 and page title together. Language and navigation choices are session-only;
 navigation currently changes client state rather than creating browser routes.
-The connection action opens the Data placeholder. No backend calls, actual
-connection setup, data cleaning, training or predictions are implemented here.
+The connection action opens the Data page. Enter a backend-configured profile ID
+(for example, `demo-source`), or leave it blank for the default profile, then select
+**Test connection**. The page sends `POST /api/v1/connections` and displays pending,
+success or translated error feedback. Success confirms database access and a source
+read at the time of the test, rather than a persistent browser database session.
+Credentials stay on the backend. Editing the ID clears the result; tests run only
+on submission and do not retry automatically. Configure profiles and start the
+service using the [backend README](../backend/README.md).
+Mapping selection, extraction, cleaning, training and predictions remain unconnected.
 
 ## API fetching and server state
 
@@ -122,7 +129,7 @@ opt into an appropriate read retry policy. Use `isPending` for initial loading,
 is configured. Include every profile, dataset, filter and revision affecting a
 request in its query key, and pass the provided signal. Avoid previous-selection
 placeholder data unless explicitly labeled. After a successful mutation,
-invalidate the affected query keys. Job polling and feature mutations remain
+invalidate the affected query keys. Job polling and further feature mutations remain
 future work, with feature-specific intervals and invalidation rules.
 
 ## Styling
