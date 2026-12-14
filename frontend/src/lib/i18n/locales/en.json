@@ -67,6 +67,17 @@
     "predictions": "Generate predictions with the selected model, review the output, and explicitly save the chosen prediction dataset.",
     "history": "Review extraction, cleaning, training and save operations with their status and output references."
   },
+  "dateTime": {
+    "choose": "Choose date and time",
+    "time": "Source local time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "second": "Second",
+    "clear": "Clear",
+    "done": "Done",
+    "help": "Choose a calendar date, then select the hour, minute and second in source local time.",
+    "required": "Choose both the start and end date and time."
+  },
   "extraction": {
     "title": "Extract a parameter",
     "description": "Load parameters from a reviewed backend mapping. For the synthetic demo, use demo-sensors, revision 1.",
