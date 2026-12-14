@@ -1,11 +1,99 @@
 {
-  "app": { "title": "AO-MBR 機器學習工作台", "name": "機器學習工作台", "language": "語言", "navigation": "主導覽", "skip": "跳至主要內容", "local": "本機工作台", "readOnly": "原始量測資料維持唯讀", "prototype": "版面預覽", "workflow": "工作流程" },
-  "theme": { "darkMode": "深色模式" },
-  "nav": { "overview": "總覽", "data": "資料", "preparation": "資料準備", "experiments": "實驗", "predictions": "預測", "history": "執行紀錄" },
-  "overview": { "subtitle": "從廠區量測資料，到經審查的預測結果。", "firstVisit": "開始使用" },
-  "steps": { "label": "工作台流程", "connect": "連線與擷取", "prepare": "審查與準備", "train": "訓練與比較", "predict": "預測與儲存", "current": "由此開始" },
-  "process": { "title": "AO-MBR 處理流程", "reference": "處理流程參考圖", "alt": "AO-MBR 處理流程：進流水、調節池、微細篩、缺氧槽、好氧槽、膜濾池、出流與污泥迴流。", "static": "靜態示意圖 · 非即時量測" },
-  "next": { "eyebrow": "下一步", "title": "連接廠區資料", "description": "設定 SQL Server 連線、審查感測器對應，再擷取指定日期範圍的資料。", "action": "設定連線", "plant": "廠區設定檔", "dataset": "資料集", "model": "已選模型", "unset": "尚未選擇", "none": "尚無" },
-  "recent": { "datasets": "最近的資料集", "experiments": "最近的實驗", "noData": "尚無資料集", "dataDescription": "擷取與清理後的資料集版本將顯示於此。", "noRuns": "尚無訓練紀錄", "runDescription": "審查可用於訓練的資料集後，即可比較模型。" },
-  "workspace": { "preview": "此工作區仍在規劃中，尚未串接後端作業與表單。", "back": "返回總覽", "data": "設定連線、審查感測器對應，再擷取指定日期範圍的資料並建立版本化資料集。", "preparation": "選擇原始資料集、設定提供的清理規則、審查變更，再手動儲存結果。", "experiments": "選擇資料集、目標、預測範圍、時間切分與模型，比較驗證結果後再選擇模型。", "predictions": "使用已選模型產生預測、審查輸出，再手動儲存指定預測資料集。", "history": "檢視擷取、清理、訓練及儲存作業的狀態與輸出參照。" }
+  "app": {
+    "title": "AO-MBR 機器學習工作台",
+    "name": "機器學習工作台",
+    "language": "語言",
+    "navigation": "主導覽",
+    "skip": "跳至主要內容",
+    "local": "本機工作台",
+    "readOnly": "原始量測資料維持唯讀",
+    "prototype": "版面預覽",
+    "workflow": "工作流程"
+  },
+  "theme": {
+    "darkMode": "深色模式"
+  },
+  "nav": {
+    "overview": "總覽",
+    "data": "資料",
+    "preparation": "資料準備",
+    "experiments": "實驗",
+    "predictions": "預測",
+    "history": "執行紀錄"
+  },
+  "overview": {
+    "subtitle": "從廠區量測資料，到經審查的預測結果。",
+    "firstVisit": "開始使用"
+  },
+  "steps": {
+    "label": "工作台流程",
+    "connect": "連線與擷取",
+    "prepare": "審查與準備",
+    "train": "訓練與比較",
+    "predict": "預測與儲存",
+    "current": "由此開始"
+  },
+  "process": {
+    "title": "AO-MBR 處理流程",
+    "reference": "處理流程參考圖",
+    "alt": "AO-MBR 處理流程：進流水、調節池、微細篩、缺氧槽、好氧槽、膜濾池、出流與污泥迴流。",
+    "static": "靜態示意圖 · 非即時量測"
+  },
+  "next": {
+    "eyebrow": "下一步",
+    "title": "連接廠區資料",
+    "description": "設定 SQL Server 連線、審查感測器對應，再擷取指定日期範圍的資料。",
+    "action": "設定連線",
+    "plant": "廠區設定檔",
+    "dataset": "資料集",
+    "model": "已選模型",
+    "unset": "尚未選擇",
+    "none": "尚無"
+  },
+  "recent": {
+    "datasets": "最近的資料集",
+    "experiments": "最近的實驗",
+    "noData": "尚無資料集",
+    "dataDescription": "擷取與清理後的資料集版本將顯示於此。",
+    "noRuns": "尚無訓練紀錄",
+    "runDescription": "審查可用於訓練的資料集後，即可比較模型。"
+  },
+  "workspace": {
+    "preview": "此工作區仍在規劃中，尚未串接後端作業與表單。",
+    "back": "返回總覽",
+    "data": "設定連線、審查感測器對應，再擷取指定日期範圍的資料並建立版本化資料集。",
+    "preparation": "選擇原始資料集、設定提供的清理規則、審查變更，再手動儲存結果。",
+    "experiments": "選擇資料集、目標、預測範圍、時間切分與模型，比較驗證結果後再選擇模型。",
+    "predictions": "使用已選模型產生預測、審查輸出，再手動儲存指定預測資料集。",
+    "history": "檢視擷取、清理、訓練及儲存作業的狀態與輸出參照。"
+  },
+  "connection": {
+    "title": "測試資料庫連線",
+    "profile": "連線設定檔 ID",
+    "help": "留白以測試預設設定檔，或輸入已設定的 ID，例如 demo-source。",
+    "testing": "正在測試連線…",
+    "checks": "資料庫存取與來源讀取檢查皆已通過。",
+    "test": "測試連線",
+    "description": "測試已在後端設定的連線設定檔。認證資訊由後端管理。",
+    "errors": {
+      "connection_not_configured": "後端尚未設定預設連線。",
+      "invalid_request": "請輸入有效的設定檔 ID，使用小寫英文字母、數字、底線或連字號。",
+      "source_read_failed": "來源讀取檢查失敗，請檢查來源設定與讀取權限。",
+      "database_driver_unavailable": "後端無法使用資料庫驅動程式。",
+      "network_error": "無法連接後端，請確認服務已啟動且允許此前端來源。",
+      "connection_profile_not_found": "找不到此連線設定檔，請確認 ID 與後端設定。",
+      "database_tls_failed": "資料庫憑證驗證失敗，請檢查後端 TLS 設定。",
+      "database_unreachable": "後端無法連接資料庫。",
+      "database_auth_failed": "資料庫認證失敗，請檢查後端認證資訊。",
+      "unknown": "連線測試失敗，請檢查後端設定後重試。",
+      "database_timeout": "資料庫連線逾時，請重試。",
+      "invalid_response": "後端傳回非預期的連線回應。"
+    },
+    "next": "此頁面尚未串接參數選擇與資料擷取。",
+    "success": "連線測試通過：{{profile}}（{{engine}}）。",
+    "engines": {
+      "sqlserver": "SQL Server",
+      "sqlite": "SQLite 示範資料庫"
+    }
+  }
 }
