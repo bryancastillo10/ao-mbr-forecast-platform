@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { ApiError } from '@/lib/api/client'
 import { testConnection } from '@/features/data/api/connections'
 import { useToast } from '@/lib/zustand/toast-store'
+import { ExtractionPanel } from '../components/ExtractionPanel'
 
 export function DataPage() {
   const { t } = useTranslation()
@@ -57,8 +58,8 @@ export function DataPage() {
           </div>}
         </div>
         {connection.isError && <p role="alert" className="text-destructive">{t(`connection.errors.${errorKey}`, { defaultValue: t('connection.errors.unknown') })}</p>}
-        <p className="text-sm text-muted-foreground">{t('connection.next')}</p>
       </Card>
+      {connection.isSuccess && <ExtractionPanel key={connection.data.connection_id} connectionId={connection.data.connection_id} />}
     </div>
   )
 }
