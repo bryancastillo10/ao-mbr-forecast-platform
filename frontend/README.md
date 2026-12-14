@@ -87,12 +87,12 @@ on submission and do not retry automatically. Configure profiles and start the
 service using the [backend README](../backend/README.md).
 After a successful connection test, enter a configured mapping ID and revision,
 then load its parameter catalog. Choose one parameter and source-local start/end
-datetimes using the Calendar/Popover picker and its 24-hour hour/minute/second
+datetimes using the Calendar/Popover picker and its 24-hour hour/minute
 selectors, then select **Extract parameter**. The picker supports English and
 Traditional Chinese, keyboard calendar navigation, Escape to close and focus
 return to its trigger. Choose a date before changing time; new dates start at
-00:00:00. Both exact endpoints are inclusive;
-timestamps are sent through seconds without timezone conversion. The panel uses
+00:00. Both exact endpoints are inclusive;
+timestamps are sent with seconds fixed to `:00`, without timezone conversion. The panel uses
 the connection ID returned by the test, including for the default profile.
 
 The page polls the accepted job every second until completion, failure or

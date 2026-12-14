@@ -19,7 +19,7 @@ export function DateTimePicker({ label, value, onChange, disabled = false }: Pro
 
   function changeTime(index: number, part: string) {
     if (!day) return
-    const parts = [time[0] || '00', time[1] || '00', time[2] || '00']
+    const parts = [time[0] || '00', time[1] || '00']
     parts[index] = part
     onChange(pickerValue(day, parts.join(':')))
   }
@@ -31,15 +31,15 @@ export function DateTimePicker({ label, value, onChange, disabled = false }: Pro
         <Button id={id} disabled={disabled} aria-required="true" aria-describedby={`${id}-help`}
           className="w-full justify-start border-input bg-background text-left font-normal text-foreground hover:bg-muted disabled:opacity-60">
           <CalendarIcon className="size-4 shrink-0" aria-hidden="true" />
-          <span>{value ? value.replace('T', ' ') : t('dateTime.choose')}</span>
+          <span>{value ? value.slice(0, 16).replace('T', ' ') : t('dateTime.choose')}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent aria-label={label} className="w-auto">
-        <Calendar mode="single" required selected={day} onSelect={(date) => onChange(pickerValue(date, value.slice(11) || '00:00:00'))}
+        <Calendar mode="single" required selected={day} onSelect={(date) => onChange(pickerValue(date, value.slice(11, 16) || '00:00'))}
           defaultMonth={day} autoFocus timeZone="UTC" locale={locale} disabled={disabled} />
-        <fieldset className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3" disabled={disabled || !day}>
+        <fieldset className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3" disabled={disabled || !day}>
           <legend className="sr-only">{t('dateTime.time')}</legend>
-          {(['hour', 'minute', 'second'] as const).map((part, index) => <label key={part} className="grid gap-1 text-xs">
+          {(['hour', 'minute'] as const).map((part, index) => <label key={part} className="grid gap-1 text-xs">
             {t(`dateTime.${part}`)}
             <select className="min-h-11 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50"
               value={time[index] || '00'} onChange={(event) => changeTime(index, event.target.value)}>

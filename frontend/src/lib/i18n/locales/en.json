@@ -72,10 +72,9 @@
     "time": "Source local time",
     "hour": "Hour",
     "minute": "Minute",
-    "second": "Second",
     "clear": "Clear",
     "done": "Done",
-    "help": "Choose a calendar date, then select the hour, minute and second in source local time.",
+    "help": "Choose a calendar date, then select the hour and minute in source local time.",
     "required": "Choose both the start and end date and time."
   },
   "extraction": {

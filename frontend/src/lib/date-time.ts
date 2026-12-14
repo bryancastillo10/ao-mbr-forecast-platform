@@ -10,5 +10,5 @@ export function pickerValue(day: Date, time: string): string {
   const year = String(day.getUTCFullYear()).padStart(4, '0')
   const month = String(day.getUTCMonth() + 1).padStart(2, '0')
   const date = String(day.getUTCDate()).padStart(2, '0')
-  return `${year}-${month}-${date}T${time}`
+  return `${year}-${month}-${date}T${time.slice(0, 5)}:00`
 }
