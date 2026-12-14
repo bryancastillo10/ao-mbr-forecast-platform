@@ -79,6 +79,15 @@
     "required": "請選擇開始與結束的日期及時間。"
   },
   "extraction": {
+    "chart": {
+      "loading": "正在載入圖表…",
+      "title": "{{parameter}} 時間序列",
+      "description": "繪製 {{total}} 筆擷取資料中的 {{shown}} 筆。來源 NULL 會中斷折線；缺少的時間點不補值，也不假設取樣頻率。數值為近似值。",
+      "limited": "僅顯示預覽，此圖不包含完整資料集。",
+      "time": "來源當地時間",
+      "empty": "此預覽沒有可繪製的數值。",
+      "invalid": "預覽的時間戳記或量測值無效，無法繪製圖表。"
+    },
     "title": "擷取參數資料",
     "description": "從後端已審查的對應設定載入參數。合成示範資料請使用 demo-sensors，版本 1。",
     "mapping": "對應設定 ID",
@@ -105,14 +114,7 @@
     "previewHelp": "預覽的小數可能為近似值。精確值與資料血緣保留於後端產物。來源品質旗標尚未設定；此為原始資料。",
     "truncated": "僅顯示前 {{count}} 筆資料。",
     "null": "NULL（來源）",
-    "status": {
-      "loading": "正在查詢作業狀態…",
-      "queued": "已排入佇列",
-      "running": "正在擷取…",
-      "completed": "已完成",
-      "failed": "擷取失敗",
-      "interrupted": "擷取中斷"
-    },
+    "status": { "loading": "正在查詢作業狀態…", "queued": "已排入佇列", "running": "正在擷取…", "completed": "已完成", "failed": "擷取失敗", "interrupted": "擷取中斷" },
     "errors": {
       "unknown": "擷取未能完成，請確認後端設定與作業狀態後再提交。",
       "network_error": "無法連接後端。已提交的作業可能仍在執行，請先重試狀態查詢再重新提交。",

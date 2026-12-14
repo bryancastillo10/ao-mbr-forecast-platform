@@ -79,6 +79,15 @@
     "required": "Choose both the start and end date and time."
   },
   "extraction": {
+    "chart": {
+      "loading": "Loading chart…",
+      "title": "{{parameter}} time series",
+      "description": "Charting {{shown}} of {{total}} extracted rows. Source NULLs break the line; absent timestamps are not filled and no sampling cadence is assumed. Values are approximate.",
+      "limited": "Preview only: this chart does not show the full dataset.",
+      "time": "Source local time",
+      "empty": "No numeric readings are available in this preview.",
+      "invalid": "The preview cannot be plotted because its timestamps or readings are invalid."
+    },
     "title": "Extract a parameter",
     "description": "Load parameters from a reviewed backend mapping. For the synthetic demo, use demo-sensors, revision 1.",
     "mapping": "Mapping ID",
@@ -105,14 +114,7 @@
     "previewHelp": "Decimal values in this preview may be approximate. Exact values and lineage remain in backend artifacts. Source quality flags are not configured; this is raw data.",
     "truncated": "Showing only the first {{count}} rows.",
     "null": "NULL (source)",
-    "status": {
-      "loading": "Checking job status…",
-      "queued": "Queued",
-      "running": "Extracting…",
-      "completed": "Completed",
-      "failed": "Extraction failed",
-      "interrupted": "Extraction interrupted"
-    },
+    "status": { "loading": "Checking job status…", "queued": "Queued", "running": "Extracting…", "completed": "Completed", "failed": "Extraction failed", "interrupted": "Extraction interrupted" },
     "errors": {
       "unknown": "Extraction could not finish. Check the backend configuration and job status before submitting again.",
       "network_error": "Could not reach the backend. A submitted job may still be running; retry the status check before submitting again.",
