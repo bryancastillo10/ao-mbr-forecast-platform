@@ -21,11 +21,13 @@ export function ExtractionChart({ result }: { result: Result }) {
 
   return (
     <section className="grid min-w-0 gap-3" aria-labelledby={titleId} aria-describedby={descriptionId}>
-      <h3 id={titleId} className="font-semibold">{t('extraction.chart.title', { parameter: result.parameter_id })}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id={titleId} className="text-lg font-semibold">{t('extraction.chart.title', { parameter: result.parameter_id })}</h3>
+        <span className="inline-flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-xs font-medium"><span aria-hidden="true" className="h-0.5 w-5 bg-primary" />{result.parameter_id} · {unit}</span>
+      </div>
       <p id={descriptionId} className="text-sm text-muted-foreground">{t('extraction.chart.description', { shown: points.length, total: result.coverage.row_count })}</p>
-      {result.preview.truncated && <p className="text-sm font-semibold">{t('extraction.chart.limited')}</p>}
-      <p className="text-sm">{result.parameter_id} · {unit}</p>
-      {hasValues ? <div className="h-80 min-w-0 w-full text-muted-foreground">
+      {result.preview.truncated && <p className="rounded-md bg-muted px-3 py-2 text-sm font-medium">{t('extraction.chart.limited')} {t('extraction.truncated', { count: points.length })}</p>}
+      {hasValues ? <div className="mt-2 h-72 min-w-0 w-full text-muted-foreground sm:h-96">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart data={points} margin={{ top: 12, right: 20, bottom: 28, left: 8 }} accessibilityLayer>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />

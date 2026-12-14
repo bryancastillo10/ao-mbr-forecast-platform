@@ -113,18 +113,30 @@ export function ExtractionPanel({ connectionId }: { connectionId: string }) {
         {job.isError && <div role="alert" className="grid gap-2"><p className="text-destructive">{message(job.error)}</p><Button className="justify-self-start" onClick={() => void job.refetch()} disabled={job.isFetching}>{t('extraction.retryPolling')}</Button></div>}
         {job.data?.error && <p role="alert" className="text-destructive">{t(`extraction.errors.${job.data.error.code}`, { defaultValue: t('extraction.errors.unknown') })}</p>}
       </div>}
-      {result && <div className="grid gap-3">
-        <h3 className="font-semibold">{t('extraction.preview')}</h3>
-        <p className="break-all text-sm">{t('extraction.datasetId')}: {result.dataset_id}</p>
-        <p className="break-words text-sm">{result.connection_id} · {result.mapping_id} / {result.mapping_revision} · {result.parameter_id} ({result.unit ?? t('extraction.unspecifiedUnit')})</p>
-        <p>{t('extraction.summary', { rows: result.coverage.row_count, nulls: result.coverage.null_count })}</p>
-        <p>{result.coverage.first_datetime} — {result.coverage.last_datetime}</p>
-        {result.synthetic && <p className="font-semibold">{t('extraction.synthetic')}</p>}
-        <p className="text-sm text-muted-foreground">{t('extraction.previewHelp')}</p>
-        {result.preview.truncated && <p>{t('extraction.truncated', { count: result.preview.rows.length })}</p>}
-        <Suspense fallback={<p role="status">{t('extraction.chart.loading')}</p>}>
-          <ExtractionChart key={result.dataset_id} result={result} />
-        </Suspense>
+      {result && <div className="grid min-w-0 gap-5 border-t border-border pt-5">
+        <section className="grid min-w-0 gap-4 rounded-lg border border-border bg-background p-4 sm:p-5" aria-label={t('extraction.preview')}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold">{t('extraction.preview')}</h3>
+            {result.synthetic && <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">{t('extraction.synthetic')}</span>}
+          </div>
+          <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+            <div className="min-w-0 sm:col-span-2"><dt className="text-muted-foreground">{t('extraction.datasetId')}</dt><dd className="mt-1 break-all font-mono text-xs leading-6">{result.dataset_id}</dd></div>
+            <div className="min-w-0"><dt className="text-muted-foreground">{t('extraction.resultSource')}</dt><dd className="mt-1 break-words font-medium">{result.connection_id}</dd></div>
+            <div className="min-w-0"><dt className="text-muted-foreground">{t('extraction.mapping')}</dt><dd className="mt-1 break-words font-medium">{result.mapping_id} / {result.mapping_revision}</dd></div>
+          </dl>
+          <dl className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rounded-md bg-muted p-3"><dt className="text-xs text-muted-foreground">{t('extraction.resultRows')}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{result.coverage.row_count.toLocaleString()}</dd></div>
+            <div className="rounded-md bg-muted p-3"><dt className="text-xs text-muted-foreground">{t('extraction.resultNulls')}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{result.coverage.null_count.toLocaleString()}</dd></div>
+            <div className="min-w-0 rounded-md bg-muted p-3"><dt className="text-xs text-muted-foreground">{t('extraction.resultFirst')}</dt><dd className="mt-2 break-words text-sm font-medium tabular-nums">{result.coverage.first_datetime.replace('T', ' ')}</dd></div>
+            <div className="min-w-0 rounded-md bg-muted p-3"><dt className="text-xs text-muted-foreground">{t('extraction.resultLast')}</dt><dd className="mt-2 break-words text-sm font-medium tabular-nums">{result.coverage.last_datetime.replace('T', ' ')}</dd></div>
+          </dl>
+          <p className="max-w-4xl text-xs leading-relaxed text-muted-foreground">{t('extraction.previewHelp')}</p>
+        </section>
+        <div className="min-w-0 rounded-lg border border-border bg-background p-4 sm:p-5">
+          <Suspense fallback={<p role="status">{t('extraction.chart.loading')}</p>}>
+            <ExtractionChart key={result.dataset_id} result={result} />
+          </Suspense>
+        </div>
       </div>}
     </Card>
   )
