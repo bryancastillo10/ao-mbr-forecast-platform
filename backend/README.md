@@ -373,8 +373,10 @@ and `503 dataset_artifact_unavailable`, `job_storage_unavailable`,
 `raw_dataset_worker_unavailable` or `raw_dataset_queue_full`. After acceptance,
 safe errors appear in job polling with no consumable result. See the
 [API contract](../docs/API_ENDPOINTS.md#assemble-extracted-parameters--implemented)
-and [manual requests](http/raw-datasets.http). The Preparation UI creation action,
-cleaning and ML handoff remain unconnected.
+and [manual requests](http/raw-datasets.http). The Preparation UI now extracts
+selected parameters, submits their completed IDs for assembly and selects the
+completed raw dataset ID for future cleaning. Cleaning and ML execution remain
+unconnected.
 
 ### Extraction error codes
 

@@ -347,7 +347,15 @@ Assembly has a separate durable queue, lease and artifact directory under
 deadline, preview and queue limits. One extraction and one assembly can execute
 concurrently; limits apply to each queue/bundle independently. No extraction
 metadata migration or new dependency is required. Parents remain immutable.
-The frontend creation action and cleaning handoff are not connected yet.
+The Preparation UI extracts selected parameters sequentially for a pinned source,
+mapping and inclusive local range, then submits their completed dataset IDs in
+catalog order. React Query polls extraction and assembly jobs every second until
+a terminal state; polling errors offer a status retry without a new POST. Failed
+steps can be retried while retaining completed parents. Zustand stores session-only
+workflow references and the completed assembly dataset ID for the future cleaning
+step; full measurements and masks remain on the backend. Cleaning execution is
+not connected yet. Navigation pauses polling and returning resumes tracking;
+reload recovery is not implemented. Clearing preparation does not cancel backend jobs.
 
 Repeated extractions may observe source changes even with identical ranges.
 Record each parent's extraction time and consistency limitations; the assembled

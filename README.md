@@ -15,8 +15,9 @@ The backend exposes health, connection tests, a parameter catalog, single-parame
 SQL Server extraction, raw-dataset assembly and durable job polling for
 backend-configured profiles.
 An explicit read-only SQLite adapter supports synthetic demo extraction locally.
-Cleaning, training and dataset saves remain planned. Raw-dataset assembly is
-available through the backend; the Preparation UI remains a selection preview.
+Cleaning, training and dataset saves remain planned. The Preparation UI extracts
+selected parameters for one range, assembles their completed datasets and selects
+the completed raw dataset ID for the future cleaning step.
 
 ## Data-first development
 
