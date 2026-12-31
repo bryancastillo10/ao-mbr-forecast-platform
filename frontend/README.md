@@ -4,8 +4,8 @@ React, Vite and TypeScript frontend with a responsive workbench homepage.
 The homepage supports English and Traditional Chinese, including localized
 AO-MBR diagram assets. The Data page tests backend-configured database connections
 and extracts single-parameter raw datasets. The separate Preparation page loads
-a parameter catalog for raw-dataset sensor selection; the backend assembly API
-is implemented but is not connected to this UI yet.
+a parameter catalog, extracts selected sensors for one range and assembles their
+completed datasets. The completed dataset ID is selected for future cleaning.
 Other workflow pages remain layout placeholders.
 
 ## WSL setup
@@ -100,11 +100,32 @@ descriptions and documented units. Search filters the visible cards; **Select al
 shown** adds the visible sensors without clearing hidden selections. **Clear
 selection** resets the choices. The summary follows catalog order. Selection
 resets when the connection, mapping or catalog changes, or the panel unmounts.
-This is a UI preparation step: it does not extract data, submit sensor IDs to
-`POST /raw-datasets`, or create a dataset. The creation button is disabled until
-the UI is connected to assembly; that endpoint requires completed extraction dataset IDs
-with compatible source, mapping, extraction policy and requested range. The
-single-parameter extraction remains on **Data**. There, choose start/end
+Choose up to 30 sensors and a common source-local start/end range, then select
+**Create raw dataset**. Preparation extracts parameters sequentially in catalog
+order, polling each accepted job with React Query before submitting the next.
+After all extractions complete, it sends their ordered dataset IDs to
+`POST /api/v1/raw-datasets` and polls the assembly job every second. Inputs stay
+locked while the run is active. Polling errors pause checks and offer a status
+retry without a new submission. Failed or interrupted steps offer an explicit
+retry that retains completed parents and the original inputs; submission retries
+may create new backend jobs, including when a prior POST response was lost.
+Assembly errors never silently omit a selected parameter.
+
+The session-only `usePreparationStore` holds pinned workflow inputs, parent/job
+references and `selectedRawDatasetId`. Only a completed assembly result matching
+the submitted parents/parameters sets this cleaning selection. Starting another
+run, changing the preparation selection/source/range or clearing preparation
+clears the selected ID. React Query owns job responses; full measurements, masks
+and lineage remain in backend artifacts. The cleaning input summary displays the
+completed ID; the cleaning API and execution are still planned.
+
+Leaving Preparation pauses browser polling; accepted backend jobs and in-flight
+submissions continue. Returning resumes the session's tracking, while selection
+form fields reset on unmount. Reload recovery and persisted history are not
+implemented. Clearing preparation discards tracking without cancelling backend
+jobs; retain the displayed job ID for manual inspection.
+
+Single-parameter extraction also remains on **Data**. There, choose start/end
 datetimes using the Calendar/Popover picker and its 24-hour hour/minute
 selectors, then select **Extract parameter**. The picker supports English and
 Traditional Chinese, keyboard calendar navigation, Escape to close and focus
@@ -126,8 +147,8 @@ explicitly labeled as preview-only. All-NULL/empty previews show an empty state;
 individual data rows are not listed. Hover over the line for point details. The chart library loads only
 when a completed result is displayed.
 NULLs remain distinct from zero. Decimal previews may be approximate;
-exact artifacts and lineage stay on the backend. Downloads and multi-parameter
-assembly are not available from the UI. Cleaning, training and predictions remain unconnected.
+exact artifacts and lineage stay on the backend. Downloads are not available
+from the UI. Cleaning, training and predictions remain unconnected.
 
 For the existing synthetic fixture, test `demo-source`, load `demo-sensors` revision
 `1`, select `A1_Qin`, and extract `2026-04-01T00:00:00` through
@@ -268,10 +289,24 @@ Versions are pinned in `package.json` and resolved in `bun.lock`.
 The API foundation was checked with Node 24.0.0 and Bun 1.4.5: build, lint,
 eight focused tests and frozen-lockfile installation passed. This host also has
 an older Bun on the Node toolchain path; put `~/.local/bin` first in `PATH`.
-A live backend/CORS request remains unverified.
+The Preparation workflow has also been verified in the browser against the live
+demo backend, including cross-origin catalog, extraction and assembly requests.
 Zustand holds the active workspace; i18next/react-i18next own the language and
 translation catalogs. React Query owns catalog and job responses; component state
-holds the active job ID and form choices. Credentials never enter frontend state.
+holds Data-page job IDs and form choices. The preparation store holds session-only
+workflow references and the completed raw dataset ID selected for cleaning.
+Credentials never enter frontend state.
+
+The raw-dataset handoff passes `bun run build`, `bun run lint` and all 38 tests.
+Browser verification used `demo-source`, `demo-sensors` revision `1`, and
+`A1_Qin`, `A1_COD_in`, `A1_A_DO` over the inclusive local range
+`2026-04-01T00:00:00` through `2026-04-02T00:00:00`. Three extraction jobs and
+one assembly completed with 1,378 rows. Backend logs confirmed two assembly
+status polls and no further polling after completion. The cleaning-selected ID
+survived workspace navigation, displayed in both languages and disappeared when
+preparation was cleared. No console warnings or errors were observed. The
+production build retains the existing bundle-size warning; failure/retry paths
+were covered by automated tests rather than induced in this browser run.
 
 shadcn uses generated component source rather than a prebuilt component bundle.
 Its foundation was configured manually following the official installation guide:

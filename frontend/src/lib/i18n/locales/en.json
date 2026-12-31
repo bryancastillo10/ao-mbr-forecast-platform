@@ -85,7 +85,6 @@
   },
   "rawDataset": {
     "title": "Select sensors for a raw dataset",
-    "draft": "Selection preview",
     "description": "Choose several sensors from this connection's configured parameter catalog to prepare a raw dataset for cleaning.",
     "source": "Connection: {{connection}} · Mapping: {{mapping}} · Revision: {{revision}}",
     "sensors": "Available sensors and parameters",
@@ -97,8 +96,30 @@
     "noMatches": "No sensors match your search. Try another alias, description or unit.",
     "summary": "Selected sensors",
     "none": "Select sensors above to prepare your dataset.",
-    "help": "Selection is kept only while this panel is open. Dataset creation is not connected yet. Assembly will require completed extractions for every selected sensor with the same source, mapping and date range; cleaning comes next.",
-    "create": "Create raw dataset (coming soon)"
+    "help": "Choose up to 30 sensors and one date range. Each sensor is extracted in catalog order, then the completed datasets are assembled. Exact values and quality masks stay on the backend.",
+    "create": "Create raw dataset",
+    "limit": "Select at most 30 sensors for one dataset.",
+    "progressTitle": "Raw dataset preparation",
+    "progress": "Completed parameter extractions: {{count}} / {{total}}",
+    "phase": { "extraction": "Extracting parameters", "assembly": "Assembling raw dataset" },
+    "retry": "Retry failed step",
+    "reset": "Clear preparation",
+    "leaveHelp": "Clearing preparation stops browser tracking. Accepted backend jobs continue; keep the job ID for inspection.",
+    "cleaningTitle": "Dataset selected for cleaning",
+    "cleaningHelp": "This completed raw dataset ID is selected for the cleaning step for this session. Cleaning execution is not connected yet; extraction alone does not establish cleaning eligibility.",
+    "errors": {
+      "unknown": "Preparation could not finish. Review the job before trying again.",
+      "invalid_response": "The backend returned an unexpected dataset or job response.",
+      "dataset_not_found": "A parent dataset was not found.",
+      "dataset_not_ready": "A parent dataset has not completed.",
+      "dataset_stage_invalid": "Assembly requires completed single-parameter raw extractions.",
+      "dataset_inputs_incompatible": "The selected datasets have incompatible sources, mappings, policies or date ranges.",
+      "duplicate_parameter": "More than one dataset identifies the same parameter.",
+      "raw_dataset_worker_unavailable": "The assembly worker is unavailable.",
+      "raw_dataset_queue_full": "The assembly queue is full. Try again later.",
+      "raw_dataset_resource_limit_exceeded": "Assembly exceeded a backend row, size or execution limit.",
+      "raw_dataset_assembly_interrupted": "Assembly was interrupted. Review the job before starting another."
+    }
   },
   "extraction": {
     "chart": {

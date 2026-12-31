@@ -3,12 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Catalog } from '@/features/data/api/extractions'
+import { localDatetime } from '@/features/data/api/extractions'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
+import { usePreparationStore } from '@/lib/zustand/preparation-store'
 
 export function RawDatasetSelection({ catalog, disabled }: { catalog: Catalog; disabled: boolean }) {
   const { t } = useTranslation()
   const id = useId()
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const [rangeError, setRangeError] = useState(false)
+  const begin = usePreparationStore((state) => state.begin)
+  const reset = usePreparationStore((state) => state.reset)
   const selected = catalog.parameters.filter((parameter) => selectedIds.includes(parameter.parameter_id))
   const query = search.trim().toLocaleLowerCase()
   const visible = catalog.parameters.filter((parameter) =>
@@ -17,6 +25,7 @@ export function RawDatasetSelection({ catalog, disabled }: { catalog: Catalog; d
   )
 
   function toggle(parameterId: string) {
+    reset()
     setSelectedIds((current) => current.includes(parameterId)
       ? current.filter((value) => value !== parameterId)
       : [...current, parameterId])
@@ -26,7 +35,6 @@ export function RawDatasetSelection({ catalog, disabled }: { catalog: Catalog; d
     <section className="grid gap-4 rounded-lg border border-border bg-background p-4 sm:p-5" aria-labelledby={`${id}-title`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id={`${id}-title`} className="text-lg font-semibold">{t('rawDataset.title')}</h3>
-        <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{t('rawDataset.draft')}</span>
       </div>
       <p className="text-sm text-muted-foreground">{t('rawDataset.description')}</p>
       <p className="wrap-break-word text-sm text-muted-foreground">
@@ -44,10 +52,10 @@ export function RawDatasetSelection({ catalog, disabled }: { catalog: Catalog; d
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <Button className="border-border bg-background text-foreground hover:bg-muted" disabled={visible.length === 0 || visible.every((p) => selectedIds.includes(p.parameter_id))}
-            onClick={() => setSelectedIds((current) => [...new Set([...current, ...visible.map((p) => p.parameter_id)])])}>
+            onClick={() => { reset(); setSelectedIds((current) => [...new Set([...current, ...visible.map((p) => p.parameter_id)])]) }}>
             {t('rawDataset.selectVisible')}
           </Button>
-          <Button className="border-border bg-background text-foreground hover:bg-muted" disabled={selected.length === 0} onClick={() => setSelectedIds([])}>
+          <Button className="border-border bg-background text-foreground hover:bg-muted" disabled={selected.length === 0} onClick={() => { reset(); setSelectedIds([]) }}>
             {t('rawDataset.clear')}
           </Button>
           <p role="status" className="text-sm text-muted-foreground">{t('rawDataset.count', { count: selected.length, total: catalog.parameters.length })}</p>
@@ -76,7 +84,20 @@ export function RawDatasetSelection({ catalog, disabled }: { catalog: Catalog; d
           {selected.map((parameter) => <li key={parameter.parameter_id} className="rounded-md bg-muted px-3 py-2 font-mono text-xs">{parameter.alias}</li>)}
         </ul> : <p className="text-sm text-muted-foreground">{t('rawDataset.none')}</p>}
         <p id={`${id}-help`} className="text-sm text-muted-foreground">{t('rawDataset.help')}</p>
-        <Button disabled aria-describedby={`${id}-help`} className="justify-self-start opacity-60">{t('rawDataset.create')}</Button>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DateTimePicker label={t('extraction.start')} value={start} disabled={disabled} onChange={(value) => { reset(); setStart(value); setRangeError(false) }} />
+          <DateTimePicker label={t('extraction.end')} value={end} disabled={disabled} onChange={(value) => { reset(); setEnd(value); setRangeError(false) }} />
+        </div>
+        <p className="text-sm text-muted-foreground">{t('extraction.timeHelp')}</p>
+        {selected.length > 30 && <p role="alert" className="text-destructive">{t('rawDataset.limit')}</p>}
+        {rangeError && <p role="alert" className="text-destructive">{t('extraction.rangeError')}</p>}
+        <Button disabled={disabled || !start || !end || selected.length === 0 || selected.length > 30} aria-describedby={`${id}-help`} className="justify-self-start"
+          onClick={() => {
+            const from = localDatetime(start), to = localDatetime(end)
+            if (from > to) { setRangeError(true); return }
+            begin(selected.map((p) => ({ connection_id: catalog.connection_id, mapping_id: catalog.mapping_id,
+              mapping_revision: catalog.mapping_revision, parameter_id: p.parameter_id, start: from, end: to })))
+          }}>{t('rawDataset.create')}</Button>
       </div>
     </section>
   )

@@ -85,7 +85,6 @@
   },
   "rawDataset": {
     "title": "選擇原始資料集的感測器",
-    "draft": "選擇預覽",
     "description": "從此連線已設定的參數目錄勾選多個感測器，準備供清理使用的原始資料集。",
     "source": "連線：{{connection}} · 對應設定：{{mapping}} · 版本：{{revision}}",
     "sensors": "可用的感測器與參數",
@@ -97,8 +96,30 @@
     "noMatches": "沒有符合搜尋條件的感測器，請嘗試其他別名、說明或單位。",
     "summary": "已選感測器",
     "none": "請勾選上方感測器以準備資料集。",
-    "help": "選擇僅在此面板開啟期間保留，尚未串接資料集建立功能。組裝時，每個已選感測器都必須完成擷取，且來源、對應設定與日期範圍相同；接著才進行清理。",
-    "create": "建立原始資料集（即將推出）"
+    "help": "選擇最多 30 個感測器及同一日期範圍。系統依目錄順序逐一擷取，再組裝已完成的資料集。精確數值及品質遮罩保留於後端。",
+    "create": "建立原始資料集",
+    "limit": "每個資料集最多可選擇 30 個感測器。",
+    "progressTitle": "原始資料集準備進度",
+    "progress": "已完成參數擷取：{{count}} / {{total}}",
+    "phase": { "extraction": "正在擷取參數", "assembly": "正在組裝原始資料集" },
+    "retry": "重試失敗步驟",
+    "reset": "清除準備流程",
+    "leaveHelp": "清除準備流程會停止瀏覽器追蹤，但已受理的後端工作仍會繼續。請保留工作 ID 以供查詢。",
+    "cleaningTitle": "已選定供清理使用的資料集",
+    "cleaningHelp": "此已完成的原始資料集 ID 已選定為本次工作階段的清理輸入。清理執行尚未串接；擷取成功不代表資料已符合清理條件。",
+    "errors": {
+      "unknown": "準備流程未能完成，請先檢查工作狀態再重試。",
+      "invalid_response": "後端傳回非預期的資料集或工作回應。",
+      "dataset_not_found": "找不到來源資料集。",
+      "dataset_not_ready": "來源資料集尚未完成。",
+      "dataset_stage_invalid": "組裝需要已完成的單一參數原始擷取資料集。",
+      "dataset_inputs_incompatible": "所選資料集的來源、對應設定、政策或日期範圍不相容。",
+      "duplicate_parameter": "多個資料集指向同一參數。",
+      "raw_dataset_worker_unavailable": "組裝工作執行器無法使用。",
+      "raw_dataset_queue_full": "組裝佇列已滿，請稍後再試。",
+      "raw_dataset_resource_limit_exceeded": "組裝超出後端筆數、大小或執行時間限制。",
+      "raw_dataset_assembly_interrupted": "組裝已中斷，請先檢查工作再重新提交。"
+    }
   },
   "extraction": {
     "chart": {
